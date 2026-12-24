@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Daily Genre</title>
+    <meta name="daily-genre-version" content="v1" />
+    <meta name="daily-genre-updated" content="2026-12-24 10:19 AM ET" />
+    <style id="dg-critical-bg-v209">
+      html, body { min-height: 100%; background: #21150d; }
+      body { background-color: #21150d; }
+      .screen { background-clip: padding-box; }
+      .dg-route-transition, .dg-route-transition body { background: #21150d !important; }
+    </style>
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="./apple-touch-icon.png"
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="stylesheet" href="./assets/css/styles.min.css?v=public-v1" />
+    <link rel="stylesheet" href="./assets/css/core-loader.min.css?v=public-v1" />
+    <link rel="stylesheet" href="./assets/css/library-polish.min.css?v=public-v1" />
+    <link rel="stylesheet" href="./assets/css/ranks-polish.min.css?v=public-v1" />
+    <!-- Non-blocking: these only style screens that aren't shown on first
+         paint (Genre Identity detail, Game Room), and carry no shared/global
+         selectors, verified by grep before deferring. -->
+    <link rel="stylesheet" href="./assets/css/genre-identity.min.css?v=public-v1" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="./assets/css/game-room.min.css?v=public-v1" media="print" onload="this.media='all'" />
+    <!-- Public read-only build: hides every editing/writing affordance.
+         Blocking on purpose — must apply before first paint. -->
+    <link rel="stylesheet" href="./assets/css/public-mode.min.css?v=public-v1" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"
+      crossorigin="anonymous"
+      defer
+    ></script>
+    <style>
+      .dg-build-footer {
+        max-width: 1180px;
+        margin: 18px auto 0;
+        padding: 10px 4px 24px;
+        color: rgba(255, 245, 223, 0.58);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .dg-build-footer span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        border-radius: 999px;
+        background: rgba(255, 245, 223, 0.06);
+        border: 1px solid rgba(255, 224, 161, 0.12);
+      }
+
+      /* Daily Genre v297: de-emphasize title metadata like featured artists. */
+      .song-title-edition,
+      .song-title-extra {
+        display: inline;
+        margin-left: 0.28em;
+        color: color-mix(in srgb, currentColor 64%, transparent);
+        font-size: 0.72em;
+        font-weight: 760;
+        letter-spacing: -0.01em;
+        vertical-align: baseline;
+      }
+      .song-focus-title .song-title-edition,
+      .song-focus-title .song-title-extra {
+        font-size: 0.38em;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .song-focus-row-title .song-title-edition,
+      .song-focus-row-title .song-title-extra {
+        font-size: 0.78em;
+      }
+
+      /* Daily Genre v297: show listened date below genre categorization. */
+      .detail-listened-date {
+        margin-top: 6px;
+        color: rgba(255, 245, 223, 0.74);
+        font-size: 0.84rem;
+        font-weight: 800;
+        letter-spacing: 0.015em;
+      }
+      @media (max-width: 680px) {
+        .dg-build-footer {
+          justify-content: flex-start;
+          padding-left: 2px;
+          padding-right: 2px;
+          font-size: 0.68rem;
+        }
+      }
+    </style>
+  </head>
+  <body class="public-mode">
+    <div class="app">
+      <header class="topbar">
+        <div class="brand-wrap">
+          <div class="brand-mark" aria-hidden="true"></div>
+          <div class="brand-text">
+            <h1>Daily Genre</h1>
+            <p>
+              Spin something unexpected, log what you heard, keep the ranking
+              alive.
+            </p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button
+            type="button"
+            class="pill icon-pill"
+            id="manualRefreshBtn"
+            onclick="manualRefreshData()"
+            aria-label="Refresh genre data"
+            title="Refresh genre data"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M12 4.5a7.5 7.5 0 0 0-7.4 6.3.75.75 0 1 1-1.48-.24 9 9 0 0 1 16.5-3.03V5.75a.75.75 0 0 1 1.5 0v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.85A7.48 7.48 0 0 0 12 4.5Zm-7.63 8.44a.75.75 0 0 1 .87.6 7.5 7.5 0 0 0 13.16 3.13v-1.72a.75.75 0 0 1 1.5 0v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.79a9 9 0 0 1-16.47-3.4.75.75 0 0 1 .6-.86Z"/>
+            </svg>
+          </button>
+          <div class="remaining-count-wrap">
+            <button type="button" class="pill" id="remainingCount" aria-live="polite">Loading genres...</button>
+            <div class="remaining-count-popover hidden" id="remainingCountPopover" role="dialog" aria-label="Progress details"></div>
+          </div>
+          <button
+            type="button"
+            class="pill save-status-chip hidden"
+            id="saveStatusChip"
+            onclick="saveLibraryUpdates()"
+            aria-live="polite"
+          >
+            Unsaved changes · Save
+          </button>
+          <button
+            id="spotifyConnectBtn"
+            class="spotify-connect-btn"
+            onclick="spotifyConnect()"
+          >
+            Connect Spotify
+          </button>
+          <div id="spotifyNowPlaying" class="spotify-now-playing-topbar"></div>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Screens">
+        <button class="tab-btn active" id="tab-spin" data-screen="spin" role="tab" aria-selected="true" aria-controls="screen-spin">Spin</button>
+        <button class="tab-btn" id="tab-listen" data-screen="listen" role="tab" aria-selected="false" aria-controls="screen-listen">Listen</button>
+        <button class="tab-btn" id="tab-history" data-screen="history" role="tab" aria-selected="false" aria-controls="screen-history">Library</button>
+        <button class="tab-btn" id="tab-ranking" data-screen="ranking" role="tab" aria-selected="false" aria-controls="screen-ranking">Ranks</button>
+        <button class="tab-btn" id="tab-viz" data-screen="viz" role="tab" aria-selected="false" aria-controls="screen-viz">Stats</button>
+        <!-- Game Room tab is appended here at runtime by core/game-room.js -->
+      </nav>
+
+      <section class="screen active" id="screen-spin" role="tabpanel" aria-labelledby="tab-spin">
+        <div class="card" style="margin-top: 20px">
+          <div class="spinner-shell">
+            <div class="spinner-window">
+              <div class="spinner-marker"></div>
+              <div class="spinner-track" id="spinnerTrack"></div>
+            </div>
+          </div>
+
+          <div class="spin-actions">
+            <button class="btn btn-primary" id="spinBtn">SPIN</button>
+            <button class="btn btn-secondary" id="manualToggleBtn">
+              Pick one myself
+            </button>
+          </div>
+
+          <div class="panel hidden" id="manualPanel" style="margin-top: 18px">
+            <label for="manualSearch2">Search here too</label>
+            <input
+              id="manualSearch2"
+              type="text"
+              placeholder="Search genre names..."
+            />
+            <div
+              class="list"
+              id="manualResults2"
+              style="margin-top: 12px"
+            ></div>
+          </div>
+
+          <div class="panel result-card" id="spinResult"></div>
+        </div>
+      </section>
+
+      <section class="screen screen-detail" id="screen-listen">
+        <div class="listen-actions-row" id="listenActionsRow">
+          <div class="listen-actions-status small" id="listenActionsStatus"></div>
+          <div class="listen-actions-buttons">
+            <button class="tab-btn tab-today-btn" id="topTodayBtn" type="button">Today</button>
+            <button class="tab-btn tab-action-btn" id="topCrateDigBtn" type="button">Crate Dig</button>
+            <button
+              class="tab-btn tab-action-btn tab-album-dive-btn"
+              id="topAlbumDiveBtn"
+              type="button"
+              title="Open the current Album Dive"
+            >
+              Album Dive
+            </button>
+            <button
+              class="tab-btn tab-action-btn"
+              id="focusModeToggleBtn"
+              type="button"
+              aria-pressed="false"
+              title="Distraction-free song view: art, title, play, reactions, and next/prev only"
+              onclick="if (typeof toggleSongFocusMode === 'function') toggleSongFocusMode();"
+            >
+              🎧 Focus Mode
+            </button>
+          </div>
+        </div>
+        <div class="listen-grid">
+          <div class="panel" style="min-width: 0; overflow: hidden">
+            <div id="listenDetails">
+              <div class="empty-log-state">
+                <div class="eyebrow">Genre Detail</div>
+                <h2 style="margin: 0 0 8px; letter-spacing: -0.055em">
+                  No genre loaded
+                </h2>
+                <p class="small">
+                  Spin a random genre, open one from Archive, or click a genre
+                  in Ranking to view and edit its full record.
+                </p>
+                <div class="row" style="margin-top: 14px">
+                  <button
+                    class="btn btn-primary"
+                    onclick="switchScreen('spin')"
+                  >
+                    Go to Spin
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel stack detail-edit-panel" id="listenEditPanel">
+            <div class="form-section detail-editor-intro compact-editor-intro">
+              <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center;">
+                <div class="eyebrow" style="margin: 0">Share this genre</div>
+              </div>
+            </div>
+            <div class="form-section share-section collapsed" id="shareSection">
+              <button type="button" class="section-toggle" id="shareToggle">
+                <strong>Discord share block</strong
+                ><span class="small">Show / hide</span>
+              </button>
+              <div class="share-body" style="margin-top: 12px">
+                <label
+                  style="
+                    display: flex;
+                    gap: 10px;
+                    align-items: center;
+                    margin-bottom: 10px;
+                  "
+                >
+                  <input
+                    type="checkbox"
+                    id="includeSongsToggle"
+                    style="width: auto"
+                  />
+                  Include suggested songs in Discord block
+                </label>
+                <label for="discordBlock">Discord text</label>
+                <textarea id="discordBlock" readonly></textarea>
+                <div class="row" style="margin-top: 12px">
+                  <button class="btn btn-secondary" id="copyDiscordBtn">
+                    Copy block
+                  </button>
+                  <button class="btn btn-secondary" id="copyDiscordIdentityBtn">
+                    Copy Seminal + Media
+                  </button>
+                  <button class="btn btn-secondary" id="copyDiscordSongListBtn">
+                    Copy all songs
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-editor-rating">
+              <label>Rating</label>
+              <div class="stars" id="ratingStars"></div>
+              <div class="row" style="margin-top: 10px">
+                <button class="btn btn-danger btn-compact" id="zangerBtn">
+                  Zanger / Veto
+                </button>
+                <span class="small" id="ratingStatus">No rating selected</span>
+              </div>
+            </div>
+
+            <div class="favorite-song-section" data-favorite-song-section>
+              <label for="favoriteSongUrl">Today's pick (favorite track)</label>
+              <div class="small" style="margin-bottom: 8px; color: var(--muted)">
+                Paste a track URL to set it as this genre's pick right away — it doesn't need to be added to Songs listened first.
+              </div>
+              <input
+                type="url"
+                id="favoriteSongUrl"
+                placeholder="https://open.spotify.com/track/..."
+              />
+              <input
+                type="text"
+                id="favoriteSong"
+                style="margin-top: 8px"
+                placeholder="Title (auto-fills from Spotify URL if left blank)"
+              />
+              <div class="small" id="favoriteSongFetchStatus" style="margin-top: 6px; color: var(--muted)"></div>
+            </div>
+
+            <div>
+              <label for="songsListenedBulk"
+                >Songs listened — one per line</label
+              >
+              <div
+                class="small"
+                style="margin-bottom: 8px; color: var(--muted)"
+              >
+                Simple: paste a URL &bull; With detail:
+                <code>URL | 1-5 | reason it fits or doesn't</code>
+              </div>
+              <textarea
+                id="songsListenedBulk"
+                style="
+                  min-height: 130px;
+                  font-size: 0.88rem;
+                  font-family: monospace;
+                "
+                placeholder="https://open.spotify.com/track/abc | 4 | reason it fits | Track Title — Artist&#10;🔼 LEVEL UP: https://open.spotify.com/track/xyz | 5 | better fit reason | Better Title"
+              ></textarea>
+              <div class="row" style="margin-top: 10px; gap: 10px; align-items: center;">
+                <button type="button" class="btn btn-primary btn-tiny" onclick="applySongsBulkAndSave(this)">Apply &amp; Save Songs</button>
+                <button type="button" class="btn btn-secondary btn-tiny" onclick="overwriteSongsBulkAndSave(this)">Overwrite &amp; Save Songs</button>
+                <span class="small" style="color: var(--muted);">Apply merges. Overwrite replaces this genre’s song list only; Genre Identity stays separate.</span>
+              </div>
+            </div>
+
+            <div class="detail-editor-monthly">
+              <label style="display: flex; gap: 10px; align-items: center">
+                <input
+                  type="checkbox"
+                  id="monthlyContender"
+                  style="width: auto"
+                />
+                Mark as monthly contender
+              </label>
+            </div>
+
+            <div class="row detail-editor-monthly-flags" style="gap: 14px; align-items: flex-start">
+              <label
+                style="
+                  display: flex;
+                  gap: 10px;
+                  align-items: center;
+                  flex: 1;
+                  min-width: 200px;
+                "
+              >
+                <input type="checkbox" id="monthFavorite" style="width: auto" />
+                Mark as month favorite
+              </label>
+              <label
+                style="
+                  display: flex;
+                  gap: 10px;
+                  align-items: center;
+                  flex: 1;
+                  min-width: 200px;
+                "
+              >
+                <input
+                  type="checkbox"
+                  id="monthLeastFavorite"
+                  style="width: auto"
+                />
+                Mark as month least favorite
+              </label>
+            </div>
+
+            <div class="detail-editor-notes">
+              <label for="notes">Notes</label>
+              <textarea
+                id="notes"
+                placeholder="Quick reactions, standout artists, context..."
+              ></textarea>
+            </div>
+
+            <div class="editor-save-actions">
+              <div class="row">
+                <button class="btn btn-primary" id="saveBtn">
+                  Save Changes
+                </button>
+                <button class="btn btn-secondary detail-editor-mark-listened" id="markListenedBtn">
+                  Mark Listened
+                </button>
+                <button class="btn btn-danger hidden" id="unlistenBtn">
+                  Reset to Unlistened
+                </button>
+              </div>
+              <div class="small save-behavior-note">
+                Save is only needed for setup edits that are not already staged by inline tools.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-history" role="tabpanel" aria-labelledby="tab-history">
+        <div class="panel archive-panel">
+          <div class="archive-topline">
+            <div>
+              <div class="eyebrow">Archive</div>
+              <h2 class="archive-title">Listening archive</h2>
+              <p class="small archive-subtitle">
+                Search everything you have logged, review a month, find Alt
+                Takes, or jump back in to edit a genre.
+              </p>
+            </div>
+            <div class="archive-actions">
+              <button class="btn btn-secondary" id="archiveRefreshBtn" type="button">
+                Refresh results
+              </button>
+              <button class="btn btn-secondary" id="archiveCopyBtn">
+                Copy current view
+              </button>
+              <div class="archive-playlist-tools">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  id="archivePlaylistToggleVisibleBtn"
+                >
+                  Select visible for playlist
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  id="archivePlaylistSelectedBtn"
+                >
+                  ＋ Playlist selected
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="archive-view-tabs" aria-label="Archive views">
+            <button class="archive-view-btn active" data-archive-view="all">
+              All
+            </button>
+            <button class="archive-view-btn" data-archive-view="monthly">
+              This Month
+            </button>
+            <button class="archive-view-btn" data-archive-view="contenders">
+              Contenders
+            </button>
+            <button class="archive-view-btn" data-archive-view="alttakes">
+              Alt Takes
+            </button>
+          </div>
+
+          <div class="archive-filters">
+            <input
+              id="archiveSearchInput"
+              type="search"
+              placeholder="Search genres, songs, artists..."
+            />
+            <select id="historyMonthFilter">
+              <option value="">All months</option>
+            </select>
+            <select id="historyRatingFilter">
+              <option value="">All ratings</option>
+              <option value="1">1★ Get This Off My Turntable</option>
+              <option value="2">2★ Respectfully, Nah</option>
+              <option value="3">3★ Glad I Heard It</option>
+              <option value="4">4★ Hell Yeah, Run It Back</option>
+              <option value="5">5★ Inject This Into My Veins</option>
+            </select>
+            <select id="archiveFlagFilter">
+              <option value="">Any flags</option>
+              <optgroup label="Content">
+                <option value="contender">Monthly contender</option>
+                <option value="alt">Has Alt Take</option>
+                <option value="album-dive">Has Album Dive</option>
+                <option value="songs">Has song log</option>
+                <option value="favorite">Has favorite song</option>
+              </optgroup>
+              <optgroup label="Missing">
+                <option value="missing-favorite">Missing favorite song</option>
+                <option value="missing-identity">Missing Genre Identity</option>
+                <option value="unlistened">Unlistened genres</option>
+              </optgroup>
+              <optgroup label="Problems">
+                <option value="non-spotify-links">Has non-Spotify links</option>
+                <option value="youtube-links">Has YouTube links</option>
+                <option value="level-up-issues">Possible Level Up issues</option>
+                <option value="unranked">Songs logged, no rank yet</option>
+              </optgroup>
+            </select>
+            <select id="archiveSortFilter">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="rating-desc">Rating high to low</option>
+              <option value="rating-asc">Rating low to high</option>
+              <option value="genre">Genre A–Z</option>
+              <option value="rank">Rank order</option>
+            </select>
+          </div>
+
+          <div class="archive-summary" id="archiveSummary"></div>
+          <div class="list archive-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-viz" role="tabpanel" aria-labelledby="tab-viz">
+        <div class="panel viz-panel">
+          <div class="viz-shell">
+            <div class="viz-hero">
+              <div class="viz-hero-card">
+                <div>
+                  <div class="viz-hero-eyebrow">Now spinning</div>
+                  <h2 class="viz-hero-title">Your listening room.</h2>
+                </div>
+                <div class="viz-kpi-row" id="vizKpiMonthly"></div>
+              </div>
+              <div class="viz-side-stack">
+                <div class="viz-mode-bar">
+                  <div class="viz-mode-btns">
+                    <button class="viz-mode-btn active" data-viz-mode="monthly">
+                      Monthly
+                    </button>
+                    <button class="viz-mode-btn" data-viz-mode="alltime">
+                      All Time
+                    </button>
+                  </div>
+                  <select id="vizMonthSelect" class="viz-month-sel"></select>
+                  <button
+                    class="btn btn-ghost"
+                    id="vizRefreshBtn"
+                    onclick="refreshVisualMetadata()"
+                    style="padding: 6px 12px; font-size: 0.82rem"
+                  >
+                    ↺ Refresh Next 5 Spotify Tracks
+                  </button>
+                  <button
+                    class="btn btn-ghost"
+                    id="vizBackupBtn"
+                    onclick="downloadGenreBackup()"
+                    style="padding: 6px 12px; font-size: 0.82rem"
+                  >
+                    ↓ Backup JSON
+                  </button>
+                  <div
+                    class="small viz-refresh-status"
+                    id="vizRefreshStatus"
+                  ></div>
+                </div>
+                <div class="viz-spotlight-card">
+                  <div class="viz-spotlight-label">Listening note</div>
+                  <h3 class="viz-spotlight-title">
+                    Theme fit is not a review score.
+                  </h3>
+                  <p class="viz-spotlight-copy">
+                    Song fit only appears when it reveals genre crossover. Your
+                    new record reactions capture whether a track actually hit
+                    for you.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div id="vizFilterMount" class="viz-filter-mount"></div>
+            <div id="vizFocusBanner"></div>
+            <div id="vizGenreDossier"></div>
+            <div
+              id="vizDrilldownPanel"
+              class="viz-drilldown-panel"
+              aria-live="polite"
+            ></div>
+
+            <div id="vizViewMonthly" class="viz-dashboard">
+              <div class="viz-section">
+                <div class="viz-section-header">
+                  <div>
+                    <h3 class="viz-section-title">Monthly breakdown</h3>
+                  </div>
+                </div>
+                <div class="viz-secondary-grid">
+                  <div class="viz-card viz-card-calendar" style="grid-column: 1/-1">
+                    <div class="viz-card-label">Listening Calendar</div>
+                    <p class="viz-card-copy">
+                      Which genre you spun each day this month. Click a day
+                      to open that genre.
+                    </p>
+                    <div id="vizCalendarMonthly" class="viz-calendar"></div>
+                  </div>
+                  <div class="viz-card viz-card-ratings">
+                    <div class="viz-card-label">Genre Ratings</div>
+                    <div id="vizRatingsContent"></div>
+                  </div>
+                  <div class="viz-card viz-card-donut">
+                    <div class="viz-card-label">Genre Categories</div>
+                    <div class="viz-donut-wrap">
+                      <div class="viz-chart-ring">
+                        <canvas id="vizCatDonut" height="180"></canvas>
+                      </div>
+                      <div class="viz-donut-legend" id="vizCatLegend"></div>
+                    </div>
+                  </div>
+                  <div class="viz-card viz-card-decades">
+                    <div class="viz-card-label">Song Release Decades</div>
+                    <p class="viz-card-copy">
+                      Based on release-year metadata for the songs logged this
+                      month, not on the genre name.
+                    </p>
+                    <canvas id="vizDecadesBar" height="160"></canvas>
+                    <div class="viz-chart-hint">
+                      Click a decade bar to show the tracks behind it.
+                    </div>
+                    <div
+                      class="small viz-decade-note"
+                      id="vizDecadesNoteMonthly"
+                    ></div>
+                    <div
+                      id="vizDecadeDrilldownMonthly"
+                      class="viz-local-drilldown"
+                      aria-live="polite"
+                    ></div>
+                  </div>
+                  <div class="viz-card viz-card-highlights">
+                    <div class="viz-card-label">Highlights</div>
+                    <div
+                      class="viz-highlights-grid"
+                      id="vizHighlightsMonthly"
+                    ></div>
+                  </div>
+                  <div class="viz-card viz-card-artists">
+                    <div class="viz-card-label">Artist Discovery</div>
+                    <div class="viz-artists-row" id="vizArtistsMonthly"></div>
+                  </div>
+                  <div class="viz-card viz-card-contenders viz-card-spins">
+                    <div class="viz-card-label">Songs in Rotation</div>
+                    <div id="vizSongReactionsMonthly"></div>
+                    <div
+                      id="vizReactionDrilldownMonthly"
+                      class="viz-local-drilldown"
+                      aria-live="polite"
+                    ></div>
+                  </div>
+                  <div class="viz-card viz-card-crossovers">
+                    <div class="viz-card-label">Genre Crossovers</div>
+                    <p class="viz-card-copy">
+                      Songs with a strong theme fit (4–5) in more than one
+                      logged genre.
+                    </p>
+                    <div id="vizCrossoversMonthly"></div>
+                  </div>
+                  <div class="viz-card viz-card-highlights">
+                    <div class="viz-card-label">Needs Attention</div>
+                    <p class="viz-card-copy">Whole library, not just this month.</p>
+                    <div id="vizNeedsAttentionMonthly"></div>
+                  </div>
+                  <div class="viz-card viz-card-crossovers">
+                    <div class="viz-card-label">Unrated Songs Queue</div>
+                    <div id="vizUnratedSongsMonthly"></div>
+                  </div>
+                  <div class="viz-card viz-card-crossovers viz-card-metadata">
+                    <div class="viz-card-label">Missing Metadata Queue</div>
+                    <div id="vizMetadataQueueMonthly"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              id="vizViewAlltime"
+              class="viz-dashboard"
+              style="display: none"
+            >
+              <div
+                class="viz-hero-card"
+                style="
+                  padding: 18px 20px;
+                  background: linear-gradient(
+                    135deg,
+                    rgba(183, 121, 31, 0.08),
+                    rgba(255, 255, 255, 0.94)
+                  );
+                "
+              >
+                <div>
+                  <div class="viz-hero-eyebrow">All-time snapshot</div>
+                  <h3
+                    class="viz-hero-title"
+                    style="font-size: clamp(1.1rem, 1.8vw, 1.5rem)"
+                  >
+                    Longer-term patterns across your archive.
+                  </h3>
+                </div>
+                <div class="viz-kpi-row" id="vizKpiAlltime"></div>
+              </div>
+              <div class="viz-section">
+                <div class="viz-section-header">
+                  <div>
+                    <h3 class="viz-section-title">All-time breakdown</h3>
+                  </div>
+                </div>
+                <div class="viz-deep-grid">
+                  <div class="viz-card" style="grid-column: 1/-1">
+                    <div class="viz-card-label">Most Replayed Tracks</div>
+                    <div id="vizMostReplayed">
+                      <div class="viz-empty">
+                        Connect Spotify above to start tracking play counts.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="viz-card viz-card-donut">
+                    <div class="viz-card-label">All-Time Rating Mix</div>
+                    <div class="viz-donut-wrap">
+                      <div class="viz-chart-ring">
+                        <canvas id="vizRatingsDonut" height="180"></canvas>
+                      </div>
+                      <div class="viz-donut-legend" id="vizRatingsLegend"></div>
+                    </div>
+                  </div>
+                  <div class="viz-card viz-card-donut">
+                    <div class="viz-card-label">Genre Categories</div>
+                    <div class="viz-donut-wrap">
+                      <div class="viz-chart-ring">
+                        <canvas id="vizCatDonutAll" height="180"></canvas>
+                      </div>
+                      <div class="viz-donut-legend" id="vizCatLegendAll"></div>
+                    </div>
+                  </div>
+                  <div class="viz-card viz-card-highlights">
+                    <div class="viz-card-label">Listening Maintenance</div>
+                    <div id="vizNeedsAttentionAll"></div>
+                  </div>
+                  <div class="viz-card viz-card-decades">
+                    <div class="viz-card-label">
+                      Song Release Decades (All Time)
+                    </div>
+                    <p class="viz-card-copy">
+                      Calculated from stored song release years after metadata
+                      refresh.
+                    </p>
+                    <canvas id="vizDecadesBarAll" height="160"></canvas>
+                    <div class="viz-chart-hint">
+                      Click a decade bar to show the tracks behind it.
+                    </div>
+                    <div
+                      class="small viz-decade-note"
+                      id="vizDecadesNoteAll"
+                    ></div>
+                    <div
+                      id="vizDecadeDrilldownAll"
+                      class="viz-local-drilldown"
+                      aria-live="polite"
+                    ></div>
+                  </div>
+                  <div class="viz-card viz-card-contenders viz-card-spins">
+                    <div class="viz-card-label">Personal Song Reactions</div>
+                    <div id="vizSongReactionsAll"></div>
+                    <div
+                      id="vizReactionDrilldownAll"
+                      class="viz-local-drilldown"
+                      aria-live="polite"
+                    ></div>
+                  </div>
+                  <div class="viz-card viz-card-crossovers">
+                    <div class="viz-card-label">Genre Crossovers</div>
+                    <p class="viz-card-copy">
+                      Strong-fit recordings showing up across multiple genres.
+                    </p>
+                    <div id="vizCrossoversAll"></div>
+                  </div>
+                  <div class="viz-card viz-card-crossovers">
+                    <div class="viz-card-label">Unrated Songs Queue</div>
+                    <div id="vizUnratedSongsAll"></div>
+                  </div>
+                  <div class="viz-card viz-card-crossovers viz-card-metadata">
+                    <div class="viz-card-label">Missing Metadata Queue</div>
+                    <div id="vizMetadataQueueAll"></div>
+                  </div>
+                  <div class="viz-card">
+                    <div class="viz-card-label">Most Songs Logged (Top 15)</div>
+                    <canvas id="vizSongsDepth" height="220"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-ranking" role="tabpanel" aria-labelledby="tab-ranking">
+        <div class="panel">
+          <div class="eyebrow">Relative ranking</div>
+          <h2 style="margin: 0 0 8px; letter-spacing: -0.04em">
+            Within each star tier
+          </h2>
+          <p class="small" style="margin-bottom: 14px">
+            Genres are ranked within each star tier — top of the 4★ list beats
+            the bottom of it — using a stored rank order per genre.
+          </p>
+          <div id="rankConfirmPanel" class="confirm-list hidden"></div>
+          <div id="rankingWrap"></div>
+        </div>
+      </section>
+
+      <footer class="dg-build-footer" aria-label="Daily Genre build information">
+        <span>Daily Genre v1</span>
+        <span>Updated 2026-12-24 10:19 AM ET</span>
+        <span>genres.moxed.net · a public listening diary, read-only</span>
+      </footer>
+    </div>
+
+    <div class="modal-backdrop" id="passwordModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+        <h3 id="passwordModalTitle">Save changes</h3>
+        <p>Enter the app password to save changes through Cloudflare.</p>
+        <input id="passwordInput" type="password" placeholder="App password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" />
+        <div class="row" style="margin-top: 14px">
+          <button class="btn btn-primary" id="passwordSubmitBtn">
+            Save now
+          </button>
+          <button class="btn btn-secondary" id="passwordCancelBtn">
+            Cancel
+          </button>
+        </div>
+        <div class="notice" id="passwordNotice"></div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="spotifyPlaylistModal">
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="spotifyPlaylistModalTitle"
+        style="width: min(680px, 100%); max-height: 88vh; overflow: auto"
+      >
+        <h3 id="spotifyPlaylistModalTitle">Add this genre to Spotify</h3>
+        <p id="spotifyPlaylistIntro">
+          Choose a playlist target, then add the Spotify tracks from this genre.
+        </p>
+
+        <div class="form-section" style="margin: 14px 0">
+          <label for="spotifyPlaylistSelect">Existing playlist</label>
+          <div class="spotify-playlist-target-grid">
+            <select
+              id="spotifyPlaylistSelect"
+              onchange="spotifyOnPlaylistTargetChanged(this.value)"
+            >
+              <option value="">Loading playlists…</option>
+            </select>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="spotifyReloadPlaylists()"
+            >
+              Refresh
+            </button>
+          </div>
+          <div class="small" style="margin-top: 8px">
+            Or create a new playlist below.
+          </div>
+        </div>
+
+        <div class="form-section" style="margin: 14px 0">
+          <label for="spotifyPlaylistName">New playlist name</label>
+          <input
+            id="spotifyPlaylistName"
+            type="text"
+            placeholder="Daily Genre — Playlist name"
+          />
+          <label
+            style="
+              display: flex;
+              gap: 10px;
+              align-items: center;
+              margin-top: 10px;
+              font-weight: 700;
+            "
+          >
+            <input
+              type="checkbox"
+              id="spotifyPlaylistPublic"
+              style="width: auto"
+            />
+            Public playlist
+          </label>
+        </div>
+
+        <div class="form-section" style="margin: 14px 0">
+          <div
+            class="row"
+            style="justify-content: space-between; align-items: center"
+          >
+            <strong>Tracks to add</strong>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              style="padding: 7px 11px"
+              onclick="spotifyTogglePlaylistSelections()"
+            >
+              Toggle all
+            </button>
+          </div>
+          <div
+            class="spotify-playlist-filter-row"
+            aria-label="Playlist bulk song type controls"
+          >
+            <span class="small" style="font-weight: 900; color: var(--text)"
+              >Bulk include:</span
+            >
+            <label
+              ><input
+                type="checkbox"
+                id="spotifyPlaylistIncludeDirect"
+                checked
+                onchange="
+                  spotifySetPlaylistTypeSelection('direct', this.checked)
+                "
+              />
+              Direct songs</label
+            >
+            <label
+              ><input
+                type="checkbox"
+                id="spotifyPlaylistIncludeLevelUps"
+                checked
+                onchange="
+                  spotifySetPlaylistTypeSelection('levelUp', this.checked)
+                "
+              />
+              Level Ups</label
+            >
+            <label
+              ><input
+                type="checkbox"
+                id="spotifyPlaylistIncludeAdds"
+                checked
+                onchange="spotifySetPlaylistTypeSelection('add', this.checked)"
+              />
+              Adds</label
+            >
+          </div>
+          <div
+            id="spotifyPlaylistBreakdown"
+            class="spotify-playlist-breakdown"
+          ></div>
+          <div id="spotifyPlaylistSongs" style="margin-top: 8px"></div>
+        </div>
+
+        <div class="row" style="margin-top: 14px">
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="spotifyPlaylistAddBtn"
+            onclick="spotifyAddSelectedTracksToPlaylist()"
+          >
+            Add to Spotify Playlist
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            onclick="closeSpotifyPlaylistModal()"
+          >
+            Cancel
+          </button>
+        </div>
+        <div
+          class="notice spotify-playlist-status"
+          id="spotifyPlaylistStatus"
+        ></div>
+      </div>
+    </div>
+
+    <div
+      id="spotifyStickyPlayer"
+      aria-live="polite"
+      aria-label="Spotify mini player"
+    >
+      <img id="spotifyStickyArt" class="spotify-sticky-art" alt="" />
+      <div class="spotify-sticky-meta">
+        <div class="spotify-sticky-label">Spotify mini player</div>
+        <div id="spotifyStickyTitle" class="spotify-sticky-title">
+          Spotify track
+        </div>
+        <div id="spotifyStickyArtist" class="spotify-sticky-artist"></div>
+      </div>
+      <div id="spotifyStickyEmbed" class="spotify-sticky-embed"></div>
+      <button
+        type="button"
+        class="spotify-sticky-close"
+        onclick="stickyPlayerClose()"
+        aria-label="Close Spotify player"
+      >
+        ×
+      </button>
+    </div>
+
+    <div id="saveToast" class="save-toast" aria-live="polite"></div>
+
+    <script src="./assets/js/utils.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/data-cache.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/config.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/genre-data.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/spotify.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/album-dive.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/normalize.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/library-index.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/song-index.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/song-reaction.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/performance.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/screen-cache.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/listen-screen-cache.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/archive-view-model-cache.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/archive-render-reuse.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/rankings-archive.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/data-load.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/archive-progressive.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/app.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/song-import-fixes.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/genre-identity.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/song-identity-roles.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/genre-identity-alias-editor.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/genre-description-placement.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/listened-history-navigation.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/library-parent-category-filter.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/songs.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/listening-room.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/library-polish.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/visuals.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/ranks-polish.min.js?v=public-v1" defer></script>
+      <script src="./assets/js/core/listen-library-layout-fixes.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/similar-genres.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/game-room.min.js?v=public-v1" defer></script>
+    <script src="./assets/js/core/genre-pin.min.js?v=public-v1" defer></script>
+</body>
+</html>

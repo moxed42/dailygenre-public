@@ -1,0 +1,11 @@
+{
+  "name": "dailygenre",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "acorn": "^8.18.0",
+    "jsdom": "^30.0.1"
+  }
+}

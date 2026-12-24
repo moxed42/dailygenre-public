@@ -1,0 +1,1043 @@
+/* Daily Genre Ranks Polish v2 */
+#screen-ranking > .panel {
+  overflow: hidden;
+}
+
+.ranks-polish-shell {
+  display: grid;
+  gap: 16px;
+}
+
+.ranks-polish-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.3fr) minmax(130px, 190px) minmax(
+      160px,
+      220px
+    ) minmax(160px, 260px) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface, #fff6df) 74%, white);
+  border: 1px solid color-mix(in srgb, var(--border, #c89548) 65%, transparent);
+}
+
+.ranks-polish-searchwrap input,
+#ranksPolishTierFilter,
+#ranksPolishParentFilter,
+#ranksPolishCategoryFilter {
+  height: 42px;
+  min-height: 0;
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-size: 0.92rem;
+}
+
+.ranks-save-btn,
+.ranks-copy-btn {
+  height: 42px;
+  padding: 0 14px !important;
+  white-space: nowrap;
+  border-radius: 14px !important;
+}
+
+.ranks-polish-note {
+  color: var(--muted, #725840);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  padding: 0 4px 4px;
+}
+
+.ranks-polish-tier {
+  margin: 0 !important;
+  padding: 14px !important;
+  border-radius: 22px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface, #fff4dc) 88%, white),
+    color-mix(in srgb, var(--surface-2, #ebd2a1) 68%, white)
+  );
+  border: 1px solid color-mix(in srgb, var(--border, #c89548) 60%, transparent);
+}
+
+.ranks-tier-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.ranks-tier-heading h3 {
+  margin: 0 !important;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  letter-spacing: -0.04em;
+}
+
+.ranks-tier-heading span {
+  color: var(--muted);
+  font-weight: 900;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.ranks-tier-list {
+  display: grid;
+  gap: 8px;
+}
+
+.rank-band-marker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 2px;
+  color: color-mix(in srgb, var(--muted) 82%, var(--text, #1f160c));
+  font-size: 0.72rem;
+  font-weight: 950;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.rank-band-marker::before,
+.rank-band-marker::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: color-mix(in srgb, var(--border, #c89548) 56%, transparent);
+}
+
+.rank-band-marker span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border, #c89548) 40%, transparent);
+  background: color-mix(in srgb, var(--surface, #fff4dc) 72%, white);
+}
+
+.rank-band-marker.rank-band-high span {
+  background: color-mix(in srgb, #2f6b3b 16%, var(--surface, #fff4dc));
+  border-color: color-mix(in srgb, #2f6b3b 44%, transparent);
+  color: color-mix(in srgb, #2f6b3b 70%, var(--text));
+}
+
+.rank-band-marker.rank-band-upper span {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface, #fff4dc));
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+}
+
+.rank-band-marker.rank-band-lower span {
+  background: color-mix(in srgb, var(--muted) 12%, var(--surface, #fff4dc));
+  border-color: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+
+.rank-band-marker.rank-band-low span {
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface, #fff4dc));
+  border-color: color-mix(in srgb, var(--danger) 36%, transparent);
+  color: color-mix(in srgb, var(--danger) 70%, var(--text));
+}
+
+.rank-band-high + .ranks-polish-row,
+.rank-band-high ~ .ranks-polish-row.rank-tier-5:nth-of-type(-n + 999) {
+  border-left-color: color-mix(
+    in srgb,
+    #2f6b3b 42%,
+    var(--border, #c89548)
+  ) !important;
+}
+
+.ranks-polish-row.rank-band-row-high,
+.ranks-polish-row:hover {
+  box-shadow: 0 10px 26px rgba(82, 45, 18, 0.08) !important;
+}
+
+.ranks-polish-row.ranking-row {
+  display: grid !important;
+  grid-template-columns: 56px 64px minmax(0, 1fr) auto !important;
+  gap: 10px !important;
+  align-items: center !important;
+  padding: 10px 12px !important;
+  border-radius: 18px !important;
+  margin: 0 !important;
+  min-height: 82px;
+  overflow: visible !important;
+  background: color-mix(in srgb, var(--surface, #fff8e8) 88%, white) !important;
+  box-shadow: none !important;
+}
+
+.ranks-polish-tier .ranks-tier-list {
+  position: relative;
+}
+
+.ranks-polish-tier.rank-tier-5 {
+  border-top: 4px solid color-mix(in srgb, #2f6b3b 60%, var(--border, #c89548));
+}
+.ranks-polish-tier.rank-tier-4 {
+  border-top: 4px solid color-mix(in srgb, var(--accent) 70%, var(--border, #c89548));
+}
+.ranks-polish-tier.rank-tier-3 {
+  border-top: 4px solid color-mix(in srgb, #99621f 62%, var(--border, #c89548));
+}
+.ranks-polish-tier.rank-tier-2 {
+  border-top: 4px solid color-mix(in srgb, var(--muted) 55%, var(--border, #c89548));
+}
+.ranks-polish-tier.rank-tier-1 {
+  border-top: 4px solid color-mix(in srgb, var(--danger) 55%, var(--border, #c89548));
+}
+
+.ranks-polish-num {
+  width: auto !important;
+  height: auto !important;
+  min-width: 46px;
+  padding: 5px 8px;
+  border-radius: 999px !important;
+  background: color-mix(
+    in srgb,
+    var(--accent-soft) 70%,
+    white
+  ) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent);
+  color: var(--accent-dark) !important;
+  font-size: 0.78rem !important;
+  font-weight: 950 !important;
+}
+
+.ranks-polish-artwrap {
+  width: 58px;
+  height: 58px;
+}
+
+.ranks-polish-art.ranking-artwork {
+  width: 58px !important;
+  height: 58px !important;
+  max-width: 58px !important;
+  border-radius: 12px !important;
+  object-fit: cover !important;
+  display: block;
+  box-shadow: 0 7px 16px rgba(38, 18, 8, 0.14);
+}
+
+.ranks-polish-art-empty {
+  display: grid !important;
+  place-items: center;
+  background: color-mix(in srgb, var(--surface-2) 70%, white);
+  color: var(--muted);
+  font-weight: 950;
+}
+
+.ranks-polish-main {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.ranks-polish-title {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--text, #1f160c) !important;
+  text-align: left !important;
+  font-size: 1rem !important;
+  font-weight: 950 !important;
+  line-height: 1.05 !important;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranks-polish-meta,
+.ranks-polish-audition {
+  font-size: 0.82rem;
+  line-height: 1.2;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranks-polish-audition {
+  color: color-mix(in srgb, var(--muted) 75%, var(--text, #1f160c));
+  font-weight: 750;
+}
+
+.ranks-polish-audition.muted {
+  opacity: 0.62;
+  font-style: italic;
+  font-weight: 650;
+}
+
+.ranks-polish-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ranks-polish-meta-row .ranks-polish-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.ranks-album-dive-badge {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  line-height: 1;
+  font-weight: 950;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--border, #c89548) 46%, transparent);
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    opacity 120ms ease;
+}
+
+.ranks-album-dive-badge:hover,
+.ranks-album-dive-badge:focus-visible {
+  opacity: 1;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(65, 34, 13, 0.12);
+  outline: none;
+}
+
+.ranks-album-dive-badge:focus-visible {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent),
+    0 4px 10px rgba(65, 34, 13, 0.12);
+}
+
+.ranks-album-dive-badge.has-dive {
+  color: color-mix(in srgb, #2f6b3b 78%, var(--text));
+  background: color-mix(in srgb, #2f6b3b 14%, var(--surface, #fff4dc));
+  border-color: color-mix(in srgb, #2f6b3b 42%, transparent);
+}
+
+.ranks-album-dive-badge.no-dive {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface-2) 52%, white);
+  opacity: 0.72;
+}
+
+@media (max-width: 680px) {
+  .ranks-polish-meta-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+.ranks-polish-actions {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: 8px;
+  align-items: center;
+  justify-content: end;
+  min-width: 0;
+}
+
+.ranks-play-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border, #c89548) 65%, transparent);
+  background: linear-gradient(180deg, #fff4d7, #e4b65e);
+  color: var(--text, #1f160c);
+  font-weight: 950;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 6px 14px rgba(70, 35, 12, 0.1);
+}
+
+.ranks-play-btn[disabled] {
+  opacity: 0.36;
+  cursor: not-allowed;
+  filter: grayscale(0.3);
+}
+
+.ranks-tier-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-2) 50%, white);
+  border: 1px solid color-mix(in srgb, var(--border, #c89548) 48%, transparent);
+}
+
+.rank-tier-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 950;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.rank-tier-btn:hover,
+.rank-tier-btn:focus-visible {
+  background: color-mix(in srgb, var(--accent-soft) 80%, white);
+  color: var(--text, #1f160c);
+  outline: none;
+}
+
+.rank-tier-btn.active {
+  background: var(--accent-dark);
+  color: #fff4d8;
+}
+
+.ranks-order-controls {
+  display: inline-flex !important;
+  gap: 4px !important;
+}
+
+.ranks-order-controls .icon-btn {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  background: color-mix(in srgb, var(--surface, #fff4dc) 76%, white) !important;
+  color: var(--muted) !important;
+}
+
+.ranks-empty-tier {
+  padding: 8px 4px;
+}
+
+.ranks-zanger-tier {
+  opacity: 0.88;
+}
+
+.ranks-zanger-row .ranks-polish-tier .ranks-tier-list {
+  position: relative;
+}
+
+.ranks-polish-tier.rank-tier-5 {
+  border-top: 4px solid color-mix(in srgb, #2f6b3b 60%, var(--border, #c89548));
+}
+.ranks-polish-tier.rank-tier-4 {
+  border-top: 4px solid color-mix(in srgb, var(--accent) 70%, var(--border, #c89548));
+}
+.ranks-polish-tier.rank-tier-3 {
+  border-top: 4px solid color-mix(in srgb, #99621f 62%, var(--border, #c89548));
+}
+.ranks-polish-tier.rank-tier-2 {
+  border-top: 4px solid color-mix(in srgb, var(--muted) 55%, var(--border, #c89548));
+}
+.ranks-polish-tier.rank-tier-1 {
+  border-top: 4px solid color-mix(in srgb, var(--danger) 55%, var(--border, #c89548));
+}
+
+.ranks-polish-num {
+  background: color-mix(
+    in srgb,
+    var(--danger-soft) 75%,
+    white
+  ) !important;
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger) !important;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+@media (max-width: 980px) {
+  .ranks-polish-toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ranks-save-btn,
+  .ranks-copy-btn {
+    grid-column: 1 / -1;
+  }
+  .ranks-polish-row.ranking-row {
+    grid-template-columns: 48px 54px minmax(0, 1fr) auto !important;
+  }
+  .ranks-polish-actions {
+    grid-column: 2 / -1;
+  }
+  .ranks-tier-move {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 680px) {
+  .ranks-polish-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ranks-save-btn,
+  .ranks-copy-btn {
+    grid-column: 1 / -1;
+  }
+  .ranks-polish-row.ranking-row {
+    grid-template-columns: 42px 48px minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    padding: 9px !important;
+  }
+  .ranks-polish-artwrap,
+  .ranks-polish-art.ranking-artwork {
+    width: 46px !important;
+    height: 46px !important;
+    max-width: 46px !important;
+  }
+
+  .ranks-polish-tier .ranks-tier-list {
+    position: relative;
+  }
+
+  .ranks-polish-tier.rank-tier-5 {
+    border-top: 4px solid
+      color-mix(in srgb, #2f6b3b 60%, var(--border, #c89548));
+  }
+  .ranks-polish-tier.rank-tier-4 {
+    border-top: 4px solid
+      color-mix(in srgb, var(--accent) 70%, var(--border, #c89548));
+  }
+  .ranks-polish-tier.rank-tier-3 {
+    border-top: 4px solid
+      color-mix(in srgb, #99621f 62%, var(--border, #c89548));
+  }
+  .ranks-polish-tier.rank-tier-2 {
+    border-top: 4px solid
+      color-mix(in srgb, var(--muted) 55%, var(--border, #c89548));
+  }
+  .ranks-polish-tier.rank-tier-1 {
+    border-top: 4px solid
+      color-mix(in srgb, var(--danger) 55%, var(--border, #c89548));
+  }
+
+  .ranks-polish-num {
+    min-width: 38px;
+    font-size: 0.7rem !important;
+    padding: 4px 6px;
+  }
+  .ranks-polish-title {
+    font-size: 0.94rem !important;
+  }
+  .ranks-polish-meta,
+  .ranks-polish-audition {
+    font-size: 0.76rem;
+  }
+  .ranks-polish-actions {
+    grid-column: 1 / -1;
+  }
+  .rank-tier-btn {
+    width: 25px;
+    height: 25px;
+    font-size: 0.7rem;
+  }
+}
+
+/* Ranks Polish v2: visible high/mid/low shading inside each tier. */
+.ranks-polish-row.rank-band-row-high {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, #2f6b3b 12%, var(--surface, #fff8e8)),
+    color-mix(in srgb, var(--surface, #fff8e8) 92%, white)
+  ) !important;
+  border-left: 5px solid color-mix(in srgb, #2f6b3b 55%, var(--accent)) !important;
+}
+
+.ranks-polish-row.rank-band-row-upper {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 10%, var(--surface, #fff8e8)),
+    color-mix(in srgb, var(--surface, #fff8e8) 92%, white)
+  ) !important;
+  border-left: 5px solid color-mix(in srgb, var(--accent) 62%, var(--border)) !important;
+}
+
+.ranks-polish-row.rank-band-row-lower {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--muted) 8%, var(--surface, #fff8e8)),
+    color-mix(in srgb, var(--surface, #fff8e8) 92%, white)
+  ) !important;
+  border-left: 5px solid color-mix(in srgb, var(--muted) 42%, var(--border)) !important;
+}
+
+.ranks-polish-row.rank-band-row-low {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--danger) 8%, var(--surface, #fff8e8)),
+    color-mix(in srgb, var(--surface, #fff8e8) 92%, white)
+  ) !important;
+  border-left: 5px solid color-mix(in srgb, var(--danger) 45%, var(--border)) !important;
+}
+
+/* === Ranks Polish v3: stronger rank-band affordance ===================== */
+.ranks-polish-tier .ranks-tier-list {
+  --rank-band-high-bg: rgba(47, 107, 59, 0.18);
+  --rank-band-upper-bg: rgba(217, 141, 37, 0.22);
+  --rank-band-lower-bg: rgba(112, 72, 29, 0.18);
+  --rank-band-low-bg: rgba(155, 52, 40, 0.18);
+  --rank-band-high-border: #2f6b3b;
+  --rank-band-upper-border: var(--accent);
+  --rank-band-lower-border: #8b642f;
+  --rank-band-low-border: var(--danger);
+}
+
+.ranks-polish-row.ranking-row {
+  position: relative !important;
+  border-left-width: 7px !important;
+  isolation: isolate;
+}
+
+.ranks-polish-row.rank-band-row-high {
+  background:
+    linear-gradient(90deg, rgba(47, 107, 59, 0.2), transparent 38%),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+  border-left-color: var(--rank-band-high-border) !important;
+}
+
+.ranks-polish-row.rank-band-row-upper {
+  background:
+    linear-gradient(90deg, rgba(217, 141, 37, 0.24), transparent 38%),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+  border-left-color: var(--rank-band-upper-border) !important;
+}
+
+.ranks-polish-row.rank-band-row-lower {
+  background:
+    linear-gradient(90deg, rgba(112, 72, 29, 0.23), transparent 38%),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+  border-left-color: var(--rank-band-lower-border) !important;
+}
+
+.ranks-polish-row.rank-band-row-low {
+  background:
+    linear-gradient(90deg, rgba(155, 52, 40, 0.23), transparent 38%),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+  border-left-color: var(--rank-band-low-border) !important;
+}
+
+.ranks-polish-row::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 62px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 950;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  pointer-events: none;
+  color: #24170f;
+  border: 1px solid rgba(88, 53, 19, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.ranks-polish-row.rank-band-row-high::after {
+  content: "High";
+  background: rgba(47, 107, 59, 0.22);
+  color: #244f2e;
+  border-color: rgba(47, 107, 59, 0.42);
+}
+
+.ranks-polish-row.rank-band-row-upper::after {
+  content: "Upper";
+  background: rgba(217, 141, 37, 0.3);
+  color: #6f3f08;
+  border-color: rgba(217, 141, 37, 0.52);
+}
+
+.ranks-polish-row.rank-band-row-lower::after {
+  content: "Lower";
+  background: rgba(112, 72, 29, 0.25);
+  color: #513617;
+  border-color: rgba(112, 72, 29, 0.42);
+}
+
+.ranks-polish-row.rank-band-row-low::after {
+  content: "Low";
+  background: rgba(155, 52, 40, 0.23);
+  color: #772a22;
+  border-color: rgba(155, 52, 40, 0.48);
+}
+
+.ranks-polish-row .ranks-polish-actions {
+  padding-top: 18px;
+}
+
+.rank-band-marker span {
+  font-size: 0.75rem !important;
+  box-shadow: 0 8px 18px rgba(58, 31, 12, 0.08);
+}
+
+.rank-band-marker.rank-band-high span {
+  background: rgba(47, 107, 59, 0.22) !important;
+  color: #244f2e !important;
+  border-color: rgba(47, 107, 59, 0.48) !important;
+}
+.rank-band-marker.rank-band-upper span {
+  background: rgba(217, 141, 37, 0.32) !important;
+  color: #6f3f08 !important;
+  border-color: rgba(217, 141, 37, 0.56) !important;
+}
+.rank-band-marker.rank-band-lower span {
+  background: rgba(112, 72, 29, 0.25) !important;
+  color: #513617 !important;
+  border-color: rgba(112, 72, 29, 0.44) !important;
+}
+.rank-band-marker.rank-band-low span {
+  background: rgba(155, 52, 40, 0.25) !important;
+  color: #772a22 !important;
+  border-color: rgba(155, 52, 40, 0.52) !important;
+}
+
+@media (max-width: 760px) {
+  .ranks-polish-row::after {
+    top: 6px;
+    right: 8px;
+    min-width: 48px;
+    font-size: 0.58rem;
+    padding: 2px 6px;
+  }
+
+  .ranks-polish-row .ranks-polish-actions {
+    padding-top: 12px;
+  }
+}
+
+/* === Ranks Polish v4: align band labels with divider thresholds ==========
+   JS now uses the same quartile cut points for row badges and dividers. These
+   tweaks make the band identity more explicit in-row so you do not need to
+   scroll back to the divider. */
+.ranks-polish-row.rank-band-row-high::after {
+  content: "High · top 25%";
+  min-width: 104px;
+}
+.ranks-polish-row.rank-band-row-upper::after {
+  content: "Upper · 25–50%";
+  min-width: 112px;
+}
+.ranks-polish-row.rank-band-row-lower::after {
+  content: "Lower · 50–75%";
+  min-width: 112px;
+}
+.ranks-polish-row.rank-band-row-low::after {
+  content: "Low · bottom 25%";
+  min-width: 116px;
+}
+
+.ranks-polish-row.rank-band-row-high {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(47, 107, 59, 0.28),
+      rgba(47, 107, 59, 0.08) 30%,
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+}
+.ranks-polish-row.rank-band-row-upper {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(217, 141, 37, 0.32),
+      rgba(217, 141, 37, 0.1) 30%,
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+}
+.ranks-polish-row.rank-band-row-lower {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(112, 72, 29, 0.3),
+      rgba(112, 72, 29, 0.1) 30%,
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+}
+.ranks-polish-row.rank-band-row-low {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(155, 52, 40, 0.3),
+      rgba(155, 52, 40, 0.1) 30%,
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+}
+
+@media (max-width: 760px) {
+  .ranks-polish-row.rank-band-row-high::after {
+    content: "High";
+    min-width: 48px;
+  }
+  .ranks-polish-row.rank-band-row-upper::after {
+    content: "Upper";
+    min-width: 54px;
+  }
+  .ranks-polish-row.rank-band-row-lower::after {
+    content: "Lower";
+    min-width: 54px;
+  }
+  .ranks-polish-row.rank-band-row-low::after {
+    content: "Low";
+    min-width: 44px;
+  }
+}
+
+/* === Ranks Polish v5: zanger restore + cleaner bands ==================== */
+/* The row color and divider already communicate high/upper/lower/low. Hide
+   the extra right-side pill so rows feel less busy. */
+.ranks-polish-row::after {
+  display: none !important;
+  content: none !important;
+}
+
+.ranks-polish-row .ranks-polish-actions {
+  padding-top: 0 !important;
+}
+
+.ranks-zanger-row {
+  border-left: 7px solid rgba(155, 52, 40, 0.55) !important;
+  background:
+    linear-gradient(90deg, rgba(155, 52, 40, 0.14), transparent 38%),
+    color-mix(in srgb, var(--surface, #fff8e8) 90%, white) !important;
+}
+
+.ranks-zanger-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+}
+
+.ranks-restore-spin-btn {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  font-size: 0.78rem !important;
+  font-weight: 950 !important;
+  white-space: nowrap !important;
+  background: color-mix(
+    in srgb,
+    var(--success-soft) 74%,
+    white
+  ) !important;
+  color: color-mix(
+    in srgb,
+    var(--success, #2f6b3b) 78%,
+    var(--text)
+  ) !important;
+  border: 1px solid color-mix(in srgb, var(--success, #2f6b3b) 42%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+}
+
+.ranks-restore-spin-btn:hover {
+  transform: translateY(-1px);
+  background: color-mix(
+    in srgb,
+    var(--success-soft) 54%,
+    white
+  ) !important;
+}
+
+.ranks-zanger-tier .ranks-tier-heading h3::after {
+  content: " · restore removes veto/zanger and returns genres to spin rotation";
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .ranks-zanger-actions {
+    justify-content: flex-start !important;
+  }
+
+  .ranks-restore-spin-btn {
+    width: auto !important;
+  }
+}
+
+/* === Ranks Polish v8: direct rank jump input ============================ */
+.ranks-polish-row.ranking-row {
+  grid-template-columns: 78px 64px minmax(0, 1fr) auto !important;
+}
+
+.ranks-jump-cell.ranks-polish-num {
+  min-width: 68px !important;
+  width: 68px !important;
+  padding: 4px 6px !important;
+  gap: 2px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.ranks-jump-prefix {
+  font-size: 0.76rem;
+  font-weight: 950;
+  color: var(--accent-dark);
+}
+
+.ranks-jump-input {
+  width: 42px !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 0 !important;
+  padding: 2px 3px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--accent-soft) 62%, white) !important;
+  color: var(--accent-dark) !important;
+  font-size: 0.78rem !important;
+  font-weight: 950 !important;
+  text-align: center !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
+  appearance: textfield !important;
+  -moz-appearance: textfield !important;
+}
+
+.ranks-jump-input:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(217, 141, 37, 0.2) !important;
+  background: color-mix(in srgb, var(--accent-soft) 74%, white) !important;
+}
+
+.ranks-jump-input::-webkit-outer-spin-button,
+.ranks-jump-input::-webkit-inner-spin-button {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 680px) {
+  .ranks-polish-row.ranking-row {
+    grid-template-columns: 62px 54px minmax(0, 1fr) auto !important;
+  }
+
+  .ranks-jump-cell.ranks-polish-num {
+    min-width: 58px !important;
+    width: 58px !important;
+  }
+
+  .ranks-jump-input {
+    width: 35px !important;
+  }
+}
+
+
+/* === Ranks Polish v9: manual reviewed/ranked marker === */
+.ranks-review-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border, #c89548) 65%, transparent);
+  background: color-mix(in srgb, var(--surface, #fff4dc) 80%, white);
+  color: color-mix(in srgb, var(--muted) 82%, var(--text));
+  font-weight: 950;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.ranks-review-btn:hover,
+.ranks-review-btn:focus-visible {
+  outline: none;
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 70%, white);
+}
+
+.ranks-review-btn.is-reviewed {
+  color: #fff4d8;
+  background: linear-gradient(180deg, #5d7a43, #36552d);
+  border-color: color-mix(in srgb, var(--success) 72%, var(--border, #c89548));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 16px rgba(54, 85, 45, 0.16);
+}
+
+@media (max-width: 760px) {
+  .ranks-review-btn {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* v283: Album Dive editor + copy-stats controls on ranking rows. */
+.ranks-album-dive-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.ranks-album-dive-copy-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--border, #c89548) 52%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface, #fffaf0) 92%, transparent);
+  color: var(--ink, #3d291d);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background 120ms ease;
+}
+
+.ranks-album-dive-copy-btn:hover,
+.ranks-album-dive-copy-btn:focus-visible {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface, #fffaf0));
+  box-shadow: 0 4px 10px rgba(65, 34, 13, 0.12);
+  outline: none;
+}
+
+.ranks-album-dive-copy-btn:focus-visible {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent),
+    0 4px 10px rgba(65, 34, 13, 0.12);
+}
+
+@media (max-width: 680px) {
+  .ranks-album-dive-tools {
+    flex-wrap: wrap;
+  }
+}
+

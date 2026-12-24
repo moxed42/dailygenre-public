@@ -1,0 +1,75 @@
+/* ===========================================================================
+   Public read-only build (genres.moxed.net)
+   ---------------------------------------------------------------------------
+   The public site never writes: no password flow, no Worker save path, no
+   GitHub API writes (see config.js PUBLIC_MODE and the gates in app.js).
+   This stylesheet hides every remaining editing/writing affordance so
+   visitors see a clean, browse-only experience.
+
+   Rules here are belt-and-suspenders: the JS gates prevent the actions from
+   being reachable at all; these rules guarantee the controls are invisible
+   even if some render path slips through.
+   =========================================================================== */
+
+/* --- Modals that must never appear ------------------------------------- */
+body.public-mode #passwordModal,
+body.public-mode #spotifyPlaylistModal {
+  display: none !important;
+}
+
+/* --- Save / write affordances ------------------------------------------- */
+body.public-mode #saveStatusChip {
+  display: none !important;
+}
+
+/* --- Spotify personal features: OAuth, playlists, backups, mini player --- */
+body.public-mode #spotifyConnectBtn,
+body.public-mode #archivePlaylistToggleVisibleBtn,
+body.public-mode #archivePlaylistSelectedBtn,
+body.public-mode #vizRefreshBtn,
+body.public-mode #vizBackupBtn,
+body.public-mode #vizRefreshStatus,
+body.public-mode .sp-play-btn,
+body.public-mode .spotify-queue-btn {
+  display: none !important;
+}
+
+/* --- Detail-view edit buttons (also gated in JS render templates) -------- */
+body.public-mode .edit-mode-toggle,
+body.public-mode .listen-correction-btn {
+  display: none !important;
+}
+
+/* --- Genre detail editor: keep ONLY the share card ------------------------
+   (intro retitled "Share this genre" in index.html + the Discord share
+   block; everything else in the personal editor is hidden) */
+body.public-mode #listenEditPanel > *:not(#shareSection):not(.detail-editor-intro) {
+  display: none !important;
+}
+
+/* --- Song details drawer: hide mutation controls + URL override card -----
+   Keeps the view-only parts: "Why this song fits", Metadata, and Close. */
+body.public-mode button[onclick*="deleteSongFromDetails"],
+body.public-mode button[onclick*="hardDeleteSongFromDetails"],
+body.public-mode button[onclick*="updateTrackUrlFromCard"],
+body.public-mode button[onclick*="clearTrackOverrideFromCard"],
+body.public-mode .song-focus-pencil-btn,
+body.public-mode .song-focus-url-card {
+  display: none !important;
+}
+
+/* --- Ranking move controls ------------------------------------------------ */
+body.public-mode [data-rank-move],
+body.public-mode button[onclick*="moveRank"] {
+  display: none !important;
+}
+
+/* --- Review/Studio leftovers (screen removed; buttons are dead) -----------
+   The pending-nominations UI is internal routing-desk machinery; the public
+   dataset has no pending songs at all. */
+body.public-mode .pending-section,
+body.public-mode button[onclick*="switchScreen('review')"],
+body.public-mode button[onclick*="scrollToReviewPendingQueue"],
+body.public-mode .viz-maint-card[data-maint-label="Pending nominations"] {
+  display: none !important;
+}
