@@ -3,18 +3,24 @@
  * build-public-data.js — generates the public genres_data.json from the
  * personal dataset.
  *
- * The personal dataset (Discord nicknames, private notes, pending queues,
- * taste readings, veto picks, …) is NEVER committed to this repo. This
- * script reads it from a local path and writes the curated public copy
- * to the repo root.
+ * The personal dataset (Discord nicknames, private notes, personal ratings
+ * and rankings, pending queues, taste readings, veto picks, …) is NEVER
+ * committed to this repo. This script reads it from a local path and writes
+ * the curated public copy to the repo root.
+ *
+ * The public site (genres.moxed.net) is a read-only window into the diary:
+ * today's pull, the last seven days, and the library. It shows no ratings,
+ * no rank order, and no personal song scores — hence the strips below.
  *
  * Usage:
  *   node tools/build-public-data.js [path/to/personal/genres_data.json]
  *
- * With no argument it defaults to the sibling dev clone at
- * ../Genres/genres_data.json (override with DG_PERSONAL_DATA env var).
+ * With no argument it defaults to the sibling personal clone at
+ * ../dailygenre/genres_data.json (override with DG_PERSONAL_DATA env var).
  *
  * Curation rules live in the constants below — tweak them and re-run.
+ * The GitHub Action (.github/workflows/update-public-data.yml) runs this
+ * on a schedule against the live personal dataset.
  */
 
 'use strict';
@@ -43,7 +49,17 @@ const STRIP_ENTRY_FIELDS = [
   'taste_reading_reacted_count',
   'taste_reading_status',
   'taste_reading_threshold',
+  'rating',                      // personal genre ratings — never public
+  'rank_order',                  // personal ranking — never public
+  'monthly_contender',           // personal monthly pick
+  'monthfavorite',               // legacy duplicate of the above
   'monthleastfavorite',          // negative monthly signal (same spirit as veto strip)
+  'favoritesong',                // legacy lowercase duplicates of favorite_song/url
+  'favoritesongurl',
+  'monthlycontender',
+  'favoriteartist',
+  'favoritesongartwork',
+  'date_raw',                    // raw input bookkeeping; date_normalized is canonical
   'rankReviewed',
   'rankReviewedAt',
   'rank_reviewed',
@@ -70,6 +86,22 @@ const STRIP_SONG_FIELDS = [
   'identityIndex',               // runtime index, recomputed by the app
   'spotifyMetadataFetched',      // internal bookkeeping
   'spotifyMetadataFetchedAt',
+  // Personal numeric ratings and reactions — never public.
+  'score',
+  'reaction',
+  // Internal role/level-up bookkeeping (the queue-role system).
+  'role',
+  'levelUpParentKey',
+  'levelUpParentTitle',
+  'levelUpParentArtist',
+  'levelUpParentUrl',
+  'promotedFrom',
+  'promotedFromFit',
+  'originFit',
+  'nominatedFit',
+  'isAdd',
+  'isPromote',
+  'isIdentityTrack',
 ];
 
 // Union of everything that must never appear at any depth in the public data.
@@ -106,7 +138,7 @@ function stripDeep(value, stats) {
 function resolveSource(argv) {
   if (argv[2]) return path.resolve(argv[2]);
   if (process.env.DG_PERSONAL_DATA) return path.resolve(process.env.DG_PERSONAL_DATA);
-  return path.resolve(__dirname, '..', '..', 'Genres', 'genres_data.json');
+  return path.resolve(__dirname, '..', '..', 'dailygenre', 'genres_data.json');
 }
 
 function main() {

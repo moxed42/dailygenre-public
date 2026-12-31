@@ -3,8 +3,27 @@
 The public, read-only face of [Daily Genre](https://moxed42.github.io/dailygenre),
 living at **https://genres.moxed.net**.
 
-Spin a random genre, browse the listening library, see the rankings and the
-stats. That's it — no accounts, no writing, no personal data.
+One genre a day, logged with love. The site opens with **today's pull** —
+whatever was spun and saved on the personal diary site — followed by the
+last seven days and the full library. No accounts, no writing, no rankings.
+
+## What the public site shows
+
+- **Today's pull** — the genre logged today on the personal site, revealed
+  with a slot-machine reel. If nothing has been logged today, it shows the
+  most recent pull, labeled with its date.
+- **The week so far** — one genre per day for the last seven days.
+- **Library** — every curated genre, searchable by name, family, artist, or
+  alias, each opening a detail page: vibe, summary, key artists, the songs
+  that made the genre stick (with the diary's own reasons and Spotify
+  links), album dives, seminal tracks, and media touchstones.
+
+## What it never shows
+
+Personal ratings, rank order, monthly picks, song scores/reactions, Discord
+nicknames, private notes, taste readings, veto picks. The curated dataset
+is generated, never hand-edited, and the build script fails if any forbidden
+field survives at any depth.
 
 ## Relationship to the personal repo
 
@@ -15,10 +34,9 @@ codebases share a common ancestor but have diverged on purpose:
 | | personal (`moxed42/dailygenre`) | public (this repo) |
 |---|---|---|
 | Data | full personal diary | curated dataset (see below) |
-| Writing | password → Cloudflare Worker → GitHub commit | **none** (`PUBLIC_MODE`) |
-| Data loading | Worker-first, GitHub raw fallback | same-origin `genres_data.json` only |
-| Internal tools | Repair Bay, Studio/Review, tools menu | removed |
-| Spotify | OAuth, play counts, playlists | metadata lookups + links only |
+| Writing | password → Cloudflare Worker → GitHub commit | **none** |
+| Data loading | Worker-first, GitHub raw fallback | same-origin `genres_data.json` + IndexedDB cache |
+| App | full diary app (spin, listen, ranks, tools…) | small read-only app (hero, week, library) |
 
 **Never commit the personal dataset here.** The public `genres_data.json` is
 generated, not edited by hand.
@@ -31,53 +49,53 @@ repo's file (read locally, never committed):
 ```bash
 node tools/build-public-data.js /path/to/personal/genres_data.json
 # or: DG_PERSONAL_DATA=/path/to/personal/genres_data.json node tools/build-public-data.js
-# default source: ../Genres/genres_data.json (sibling dev clone)
+# default source: ../dailygenre/genres_data.json (sibling personal clone)
 ```
 
 Curation rules (constants at the top of the script):
 
 - **Dropped entries:** Zanger/veto picks; genres with fewer than 1 logged song
-- **Stripped fields (at every depth):** Discord nicknames (`recommendedBy`),
-  private `notes`, `pending_songs`, `suggested_songs`, all `taste_reading*`
-  fields, `monthleastfavorite`, internal provenance/bookkeeping fields
-- **Kept:** genres, dates, ratings, rank order, songs with scores/reasons/
-  roles/level-ups, favorite songs, genre identity (seminal/media), summaries,
-  vibes, key artists, album dives, media touchstones
+- **Stripped fields (at every depth):** personal `rating` and `rank_order`,
+  monthly picks, song `score`/`reaction`, internal role/level-up bookkeeping,
+  Discord nicknames (`recommendedBy`), private `notes`, `pending_songs`,
+  `suggested_songs`, all `taste_reading*` fields, raw date bookkeeping, and
+  internal provenance fields
+- **Kept:** genres, families, logged dates, summaries, vibes, key artists,
+  aliases, songs with reasons/artwork/Spotify links, favorite song, album
+  dives, seminal tracks, media touchstones
 
 The script ends with a safety check that re-parses its own output and fails
 if any forbidden key survived at any depth.
 
+## Keeping it in sync
+
+`.github/workflows/update-public-data.yml` fetches the personal repo's
+`genres_data.json`, re-runs the curation script, and commits the result if
+anything changed. It runs:
+
+- on a schedule (every 30 minutes),
+- manually (Actions tab → "Update public data" → Run workflow),
+- on a `repository_dispatch` event of type `personal-data-updated` (hooked
+  up for a future instant-update trigger from the personal save Worker).
+
+So a spin saved on the personal site appears here within about half an hour.
+
 ## Read-only guarantees
 
-Three layers, so a visitor can never write anything:
-
-1. **No write path exists** — `performSaveWithPassword` throws `READ_ONLY`
-   when `PUBLIC_MODE` is on; the Worker save endpoint and GitHub API writes
-   are unreachable from this repo.
-2. **Data loading never touches the Worker** — the Worker proxies the
-   *personal* dataset; `core/data-load.js` skips it entirely in public mode
-   and loads the same-origin curated JSON.
-3. **UI is hidden** — `body.public-mode` + `assets/css/public-mode.css` hide
-   every editing affordance (save chip, password modal, editor panel, song
-   delete/override buttons, rank movers, Spotify personal features).
+1. **No write path exists** — the app only ever fetches; there is no save
+   code, no password flow, and no Worker endpoint in this repo.
+2. **Data loading never touches the Worker** — the public site loads the
+   same-origin curated JSON only.
+3. **The dataset is generated** — hand edits to `genres_data.json` are
+   overwritten by the next scheduled rebuild.
 
 ## Development
 
-```bash
-npm install
-npm test                  # node --test tests/*.test.js (jsdom-based)
-bash tools/build-min.sh   # regenerate .min.js/.min.css after editing sources
-bash tools/check-build.sh # syntax + minified-asset sync check
-```
-
-Sources are plain `.js`/`.css`; the committed `.min.*` files are what
-`index.html` loads. Always run `build-min.sh` then `check-build.sh` before
-committing asset changes.
-
+The app is plain HTML/CSS/JS — no bundler, no framework, no build step.
 To preview locally:
 
 ```bash
-python3 -m http.server 8080   # then open http://localhost:8080
+python -m http.server 8080   # then open http://localhost:8080
 ```
 
 ## Deployment
@@ -93,12 +111,3 @@ One-time DNS setup (GoDaddy, where `moxed.net` nameservers live):
 
 Then in the repo's GitHub settings → Pages → Custom domain: `genres.moxed.net`
 (enforce HTTPS once the certificate provisions).
-
-## Known follow-ups
-
-- Data schema drift in the source (`date_normalized` vs `datenormalized`,
-  etc.) is tolerated by the app's runtime normalizer but worth unifying.
-- The 5+ MB single JSON payload: the IndexedDB cache + SHA short-circuit
-  helps; splitting the dataset or moving to paginated loads is future work.
-- Some dead code remains from the removed tools layer (guarded, unreachable);
-  a follow-up pass can prune it.

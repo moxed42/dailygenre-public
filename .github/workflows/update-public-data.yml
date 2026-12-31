@@ -1,0 +1,57 @@
+name: Update public data
+
+# Keeps genres.moxed.net in sync with the personal diary: whenever
+# moxed42/dailygenre commits new data, this rebuilds the curated public
+# dataset from it and commits the result if anything changed.
+#
+# - Scheduled poll every 30 minutes (the default safety net).
+# - workflow_dispatch for manual runs (Actions tab → Update public data).
+# - repository_dispatch so the personal save Worker can trigger an instant
+#   update in the future (event type: personal-data-updated).
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [personal-data-updated]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-public-data
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fetch personal dataset
+        run: |
+          curl -fsSL --retry 3 --retry-delay 5 \
+            -o /tmp/personal-genres.json \
+            https://raw.githubusercontent.com/moxed42/dailygenre/main/genres_data.json
+
+      - name: Rebuild curated public dataset
+        run: node tools/build-public-data.js /tmp/personal-genres.json
+
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain -- genres_data.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add genres_data.json
+            git commit -m "chore: refresh public data from personal diary"
+            git push
+          else
+            echo "Public data already up to date."
+          fi
