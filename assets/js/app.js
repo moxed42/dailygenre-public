@@ -1,7 +1,7 @@
 /* Daily Genre — public (genres.moxed.net)
  *
- * A read-only window into the personal Daily Genre diary. No accounts, no
- * writing, no rankings: today's pull, the week so far, and the library.
+ * A read-only catalog of the personal Daily Genre diary. No accounts, no
+ * writing, no rankings: today's pull, the week so far, and the catalog.
  *
  * Data: same-origin genres_data.json, curated by tools/build-public-data.js
  * and refreshed by .github/workflows/update-public-data.yml. Cached in
@@ -61,10 +61,18 @@ function formatDate(key) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function formatDayLabel(key) {
+// Compact catalog-stamp date for the shelf and catalog table: "Dec 31".
+function formatStamp(key) {
   const d = new Date(`${key}T12:00:00`);
   if (Number.isNaN(d.getTime())) return String(key ?? '');
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+// Mono shelf date: "12/31".
+function formatShelfDate(key) {
+  const d = new Date(`${key}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return String(key ?? '');
+  return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function formatDuration(ms) {
@@ -72,6 +80,21 @@ function formatDuration(ms) {
   const total = Math.round(ms / 1000);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
+
+// Catalog number: DG-048. Falls back to the raw id for non-numeric ids.
+function catalogNo(genre) {
+  const id = String(genre?.id ?? '');
+  return /^\d+$/.test(id) ? `DG-${id.padStart(3, '0')}` : `DG-${id}`;
+}
+
+// Swap a failed artwork image for a neutral sleeve placeholder.
+window.dgArtFail = function dgArtFail(img) {
+  const ph = document.createElement('div');
+  const base = img.getAttribute('data-ph') || 'song-art-ph';
+  ph.className = base + (img.className ? ` ${img.className}` : '');
+  ph.setAttribute('aria-hidden', 'true');
+  img.replaceWith(ph);
+};
 
 // ---------------------------------------------------------------------------
 // state
@@ -187,7 +210,7 @@ function latestDiaryDate() {
 // rendering: shared pieces
 // ---------------------------------------------------------------------------
 
-function songHtml(song) {
+function songRowHtml(song) {
   const title = song.title || song.track || 'Unknown title';
   const artist =
     song.artist ||
@@ -196,33 +219,32 @@ function songHtml(song) {
   const art = safeUrl(song.artwork);
   const link = spotifyLink(song);
   const duration = formatDuration(song.durationMs);
-  const albumParts = [];
-  if (song.album) albumParts.push(esc(song.album));
-  if (song.releaseYear) albumParts.push(esc(song.releaseYear));
+  const metaParts = [];
+  if (song.album) metaParts.push(esc(song.album));
+  if (song.releaseYear) metaParts.push(esc(song.releaseYear));
 
-  return `<li class="song">
+  return `<div class="song-row">
     ${art
-      ? `<img class="song-art" src="${esc(art)}" alt="" loading="lazy" onerror="this.remove()">`
-      : '<div class="song-art song-art-empty" aria-hidden="true"></div>'}
-    <div class="song-body">
-      <div class="song-line">
-        <span class="song-title">${esc(title)}</span>
-        <span class="song-artist">— ${esc(artist)}</span>
-        ${duration ? `<span class="song-dur">${duration}</span>` : ''}
-      </div>
-      ${albumParts.length ? `<div class="song-meta">${albumParts.join(' · ')}</div>` : ''}
+      ? `<img src="${esc(art)}" alt="" loading="lazy" data-ph="song-art-ph" onerror="dgArtFail(this)">`
+      : '<div class="song-art-ph" aria-hidden="true"></div>'}
+    <div>
+      <div class="song-title">${esc(title)} <span class="song-artist">— ${esc(artist)}</span></div>
+      ${metaParts.length ? `<div class="song-meta">${metaParts.join(' · ')}</div>` : ''}
       ${song.reason ? `<p class="song-reason">${esc(song.reason)}</p>` : ''}
-      ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">Open in Spotify</a>` : ''}
     </div>
-  </li>`;
+    <div class="song-side">
+      ${duration ? `<span class="dur">${duration}</span>` : ''}
+      ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">spotify</a>` : ''}
+    </div>
+  </div>`;
 }
 
 function songListHtml(songs) {
   if (!Array.isArray(songs) || !songs.length) return '';
-  return `<ul class="song-list">${songs.map(songHtml).join('')}</ul>`;
+  return `<div class="song-list">${songs.map(songRowHtml).join('')}</div>`;
 }
 
-function seminalHtml(genre) {
+function seminalHtml(genre, { open = false } = {}) {
   const fromIdentity =
     genre.identity && genre.identity.seminalTrack &&
     Object.keys(genre.identity.seminalTrack).length
@@ -233,15 +255,12 @@ function seminalHtml(genre) {
     (genre.seminal_song && Object.keys(genre.seminal_song).length ? genre.seminal_song : null);
   if (!track) return '';
   const link = spotifyLink(track);
-  return `<section class="detail-section">
-    <h3>Seminal track</h3>
-    <div class="song-line">
-      <span class="song-title">${esc(track.title || '')}</span>
-      <span class="song-artist">— ${esc(track.artist || '')}</span>
-    </div>
+  return `<details class="detail-section"${open ? ' open' : ''}>
+    <summary class="dive-summary"><h3 class="inline">Seminal track</h3></summary>
+    <div class="song-title">${esc(track.title || '')} <span class="song-artist">— ${esc(track.artist || '')}</span></div>
     ${track.reason ? `<p class="song-reason">${esc(track.reason)}</p>` : ''}
-    ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">Open in Spotify</a>` : ''}
-  </section>`;
+    ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">spotify</a>` : ''}
+  </details>`;
 }
 
 function mediaHtml(genre) {
@@ -258,7 +277,7 @@ function mediaHtml(genre) {
       return `<li class="media-item">
         <div class="media-title">${esc(m.mediaTitle || m.title || '')}${type}</div>
         ${m.reason ? `<p class="song-reason">${esc(m.reason)}</p>` : ''}
-        ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">Open link</a>` : ''}
+        ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">open link</a>` : ''}
       </li>`;
     })
     .join('');
@@ -287,25 +306,24 @@ function diveHtml(genre, { open = false } = {}) {
               .join('')}</ol></details>`
           : '';
       return `<div class="dive-slot">
-        ${art ? `<img class="dive-art" src="${esc(art)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
-        <div class="dive-body">
-          <div class="song-line">
-            <span class="song-title">${esc(slot.album || 'Untitled')}</span>
-            <span class="song-artist">— ${esc(slot.artist || '')}${slot.year ? ` (${esc(slot.year)})` : ''}</span>
-          </div>
-          ${slot.label ? `<div class="dive-label">${esc(slot.label)}</div>` : ''}
-          ${slot.rationale ? `<p class="song-reason">${esc(slot.rationale)}</p>` : ''}
-          ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">Open album in Spotify</a>` : ''}
+        ${art
+          ? `<img src="${esc(art)}" alt="" loading="lazy" data-ph="dive-art-ph" onerror="dgArtFail(this)">`
+          : '<div class="dive-art-ph" aria-hidden="true"></div>'}
+        <div>
+          <div class="dive-album">${esc(slot.album || 'Untitled')} <span class="dive-artist">— ${esc(slot.artist || '')}${slot.year ? ` (${esc(slot.year)})` : ''}</span></div>
+          ${slot.label ? `<div class="song-meta">${esc(slot.label)}</div>` : ''}
+          ${slot.rationale ? `<p class="dive-reason">${esc(slot.rationale)}</p>` : ''}
+          ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">open album</a>` : ''}
           ${tracks}
         </div>
       </div>`;
     })
     .join('');
-  return `<details class="detail-section dive"${open ? ' open' : ''}>
-    <summary><span class="dive-summary-label">Album dive</span></summary>
+  return `<details class="detail-section dive-grid-wrap"${open ? ' open' : ''}>
+    <summary class="dive-summary"><h3 class="inline">Album dive</h3></summary>
     ${dive.summary ? `<p class="summary">${esc(dive.summary)}</p>` : ''}
-    ${dive.verdict ? `<p class="dive-verdict">${esc(dive.verdict)}</p>` : ''}
-    ${slots}
+    ${dive.verdict ? `<p class="song-reason">${esc(dive.verdict)}</p>` : ''}
+    <div class="dive-grid">${slots}</div>
   </details>`;
 }
 
@@ -314,48 +332,65 @@ function favoriteHtml(genre) {
   const link = safeUrl(genre.favorite_song_url);
   return `<section class="detail-section">
     <h3>Favorite song</h3>
-    <div class="song-line"><span class="song-title">${esc(genre.favorite_song)}</span></div>
-    ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">Open in Spotify</a>` : ''}
+    <div class="song-title">${esc(genre.favorite_song)}</div>
+    ${link ? `<a class="song-link" href="${esc(link)}" target="_blank" rel="noopener">spotify</a>` : ''}
   </section>`;
 }
 
+// The fanned sleeve stack for the hero: up to two real artworks from the
+// day's genre, plus a CSS record disc to complete the fan.
+function sleevesHtml(genre) {
+  const songs = Array.isArray(genre.songs_listened) ? genre.songs_listened : [];
+  const arts = songs
+    .map((s) => safeUrl(s.artwork))
+    .filter(Boolean)
+    .slice(0, 2);
+  const imgs = arts
+    .map(
+      (art, i) =>
+        `<img class="s${i + 1}" src="${esc(art)}" alt="" loading="lazy" data-ph="sleeve-css" onerror="dgArtFail(this)">`,
+    )
+    .join('');
+  return `<div class="sleeves" aria-hidden="true">${imgs}<div class="sleeve-css s${arts.length + 1}"></div></div>`;
+}
+
 // ---------------------------------------------------------------------------
-// rendering: home view (hero, week, library)
+// rendering: home view (hero, week, catalog)
 // ---------------------------------------------------------------------------
 
 function heroCardHtml(pull) {
   const g = pull.genre;
   const date = loggedDate(g);
-  const eyebrow = pull.isToday
-    ? "Today's pull"
-    : `Last pull · ${formatDate(date)}`;
+  const when = pull.isToday
+    ? `today's pull, ${formatDate(date)}`
+    : `last pull, ${formatDate(date)}`;
   const songs = Array.isArray(g.songs_listened) ? g.songs_listened : [];
   const heroSongs = songs.slice(0, 5);
   const moreCount = songs.length - heroSongs.length;
 
-  return `<div class="eyebrow">${esc(eyebrow)}</div>
-    <h2 class="genre-title">${esc(g.genre || 'Unknown genre')}</h2>
-    ${g.category_path ? `<div class="family">${esc(g.category_path)}</div>` : ''}
-    ${g.vibe ? `<div class="vibe">${esc(g.vibe)}</div>` : ''}
-    ${g.summary ? `<p class="summary">${esc(g.summary)}</p>` : ''}
-    <div class="meta-grid">
-      <div class="meta-box">
-        <h3>Key artists</h3>
-        <p>${g.key_artists ? esc(g.key_artists) : 'Not added yet.'}</p>
-      </div>
-      <div class="meta-box">
-        <h3>From the diary</h3>
-        <p>${date ? `Logged ${esc(formatDate(date))}` : 'Not logged yet'} · ${songs.length} song${songs.length === 1 ? '' : 's'} logged</p>
+  return `<div class="hero-grid">
+    <div>
+      <div class="cat-line">${esc(catalogNo(g))} · ${esc(when)}</div>
+      <h1 class="genre-title">${esc(g.genre || 'Unknown genre')}</h1>
+      ${g.category_path ? `<div class="family">${esc(g.category_path)}</div>` : ''}
+      ${g.vibe ? `<p class="vibe">${esc(g.vibe)}</p>` : ''}
+      ${g.summary ? `<p class="summary">${esc(g.summary)}</p>` : ''}
+      <div class="actions">
+        <a class="btn btn-solid" href="#genre=${encodeURIComponent(String(g.id))}">Open the genre page</a>
+        <a class="btn btn-line" href="#library">Browse the catalog</a>
       </div>
     </div>
-    ${heroSongs.length ? `<h3 class="section-label">Songs that made it stick</h3>${songListHtml(heroSongs)}
+    ${sleevesHtml(g)}
+  </div>
+  ${heroSongs.length ? `<div class="block-head" style="border-top: 1px solid var(--hairline); padding-top: 26px; margin-top: 8px;">
+      <h2>Songs that made it stick</h2>
+      <span class="note">${songs.length} logged</span>
+    </div>
+    ${songListHtml(heroSongs)}
     ${moreCount > 0 ? `<p class="more-note">${moreCount} more song${moreCount === 1 ? '' : 's'} on the full genre page.</p>` : ''}` : ''}
-    ${diveHtml(g)}
-    ${seminalHtml(g)}
-    ${mediaHtml(g)}
-    <div class="card-actions">
-      <a class="btn btn-primary" href="#genre=${encodeURIComponent(String(g.id))}">Open the full genre page</a>
-    </div>`;
+  ${diveHtml(g)}
+  ${seminalHtml(g)}
+  ${mediaHtml(g)}`;
 }
 
 function renderHero() {
@@ -425,7 +460,6 @@ function playReveal(pull) {
     reel.hidden = true;
     card.hidden = false;
     card.innerHTML = heroCardHtml(pull);
-    card.classList.add('revealed');
   };
 
   requestAnimationFrame(() => {
@@ -463,25 +497,24 @@ function renderWeek() {
 
   const today = localToday();
   const days = lastSevenDays();
-  const slots = days
+  strip.innerHTML = days
     .map((day) => {
       const items = (byDate.get(day) || []).sort(byName);
       const g = items[0];
-      const label = formatDayLabel(day);
+      const label = formatShelfDate(day);
       if (!g) {
-        return `<div class="week-slot empty">
-          <span class="week-day">${esc(label)}</span>
-          <span class="week-genre">—</span>
+        return `<div class="spine empty">
+          <span class="d">${esc(label)}</span>
+          <span class="g">—</span>
         </div>`;
       }
-      return `<a class="week-slot${day === today ? ' today' : ''}" href="#genre=${encodeURIComponent(String(g.id))}">
-        <span class="week-day">${esc(label)}</span>
-        <span class="week-genre">${esc(g.genre)}</span>
-        ${items.length > 1 ? `<span class="week-more">+${items.length - 1} more</span>` : ''}
+      return `<a class="spine${day === today ? ' today' : ''}" href="#genre=${encodeURIComponent(String(g.id))}">
+        <span class="d">${esc(label)}</span>
+        <span class="g">${esc(g.genre)}</span>
+        ${items.length > 1 ? `<span class="more">+${items.length - 1} more</span>` : ''}
       </a>`;
     })
     .join('');
-  strip.innerHTML = slots;
 
   // A fully empty week reads as broken; say what actually happened instead.
   const allEmpty = days.every((day) => !(byDate.get(day) || []).length);
@@ -552,11 +585,10 @@ function renderLibrary() {
     return byName(a, b);
   });
 
-  const loggedCount = loggedGenres().length;
   if (countNote) {
     countNote.textContent = query
-      ? `${matches.length} match${matches.length === 1 ? '' : 'es'} of ${DATA.length} genres`
-      : `${DATA.length} genres · ${loggedCount} logged so far`;
+      ? `${matches.length} of ${DATA.length}`
+      : `${DATA.length} entries`;
   }
 
   const visible = sorted.slice(0, libraryShown);
@@ -565,14 +597,15 @@ function renderLibrary() {
         .map((g) => {
           const date = loggedDate(g);
           const songs = Array.isArray(g.songs_listened) ? g.songs_listened.length : 0;
-          const badge = isLogged(g)
-            ? `<span class="lib-badge">logged ${esc(formatDate(date))}</span>`
-            : '<span class="lib-badge muted">not yet logged</span>';
-          return `<a class="lib-row" href="#genre=${encodeURIComponent(String(g.id))}">
-            <span class="lib-name">${esc(g.genre || 'Unknown')}</span>
-            ${g.category_path ? `<span class="lib-family">${esc(g.category_path)}</span>` : ''}
-            ${badge}
-            <span class="lib-songs">${songs} song${songs === 1 ? '' : 's'}</span>
+          const stamp = isLogged(g)
+            ? `<span class="date" title="${esc(formatDate(date))}">${esc(formatStamp(date)).toLowerCase()}</span>`
+            : '<span class="date pending">—</span>';
+          return `<a class="cat-row" href="#genre=${encodeURIComponent(String(g.id))}">
+            <span class="n">${esc(catalogNo(g)).replace('DG-', '')}</span>
+            <span class="name">${esc(g.genre || 'Unknown')}</span>
+            <span class="fam">${esc(g.category_path || '')}</span>
+            ${stamp}
+            <span class="songs">${songs}</span>
           </a>`;
         })
         .join('')
@@ -591,28 +624,31 @@ function renderLibrary() {
 function detailHtml(g) {
   const songs = Array.isArray(g.songs_listened) ? g.songs_listened : [];
   const date = loggedDate(g);
-  return `<div class="eyebrow">${isLogged(g) ? `Logged ${esc(formatDate(date))}` : 'Not yet logged'}</div>
-    <h2 class="genre-title">${esc(g.genre || 'Unknown genre')}</h2>
+  const aliases = [...new Set([...(g.aliases || []), ...(g.synonyms || [])])];
+  return `<div class="cat-line">${esc(catalogNo(g))} · ${
+    isLogged(g) ? `logged ${esc(formatDate(date))}` : 'not yet logged'
+  }</div>
+    <h1 class="genre-title">${esc(g.genre || 'Unknown genre')}</h1>
     ${g.category_path ? `<div class="family">${esc(g.category_path)}</div>` : ''}
-    ${g.vibe ? `<div class="vibe">${esc(g.vibe)}</div>` : ''}
+    ${g.vibe ? `<p class="vibe">${esc(g.vibe)}</p>` : ''}
     ${g.summary ? `<p class="summary">${esc(g.summary)}</p>` : ''}
-    <div class="meta-grid">
-      <div class="meta-box">
-        <h3>Key artists</h3>
+    <div class="meta-panels">
+      <div class="meta-panel">
+        <h3>key artists</h3>
         <p>${g.key_artists ? esc(g.key_artists) : 'Not added yet.'}</p>
       </div>
-      <div class="meta-box">
-        <h3>Aliases</h3>
-        <p>${
-          (Array.isArray(g.aliases) && g.aliases.length) || (Array.isArray(g.synonyms) && g.synonyms.length)
-            ? esc([...new Set([...(g.aliases || []), ...(g.synonyms || [])])].join(', '))
-            : 'None listed.'
-        }</p>
+      <div class="meta-panel">
+        <h3>aliases</h3>
+        <p>${aliases.length ? esc(aliases.join(', ')) : 'None listed.'}</p>
       </div>
     </div>
-    ${songs.length ? `<h3 class="section-label">Songs from the diary (${songs.length})</h3>${songListHtml(songs)}` : '<p class="loading-note">No songs logged for this genre yet.</p>'}
+    ${songs.length ? `<div class="block-head" style="margin-bottom: 4px;">
+        <h2 style="font-size: 1.15rem;">Songs from the diary</h2>
+        <span class="note">${songs.length} logged</span>
+      </div>
+      ${songListHtml(songs)}` : '<p class="loading-note">No songs logged for this genre yet.</p>'}
     ${favoriteHtml(g)}
-    ${seminalHtml(g)}
+    ${seminalHtml(g, { open: true })}
     ${diveHtml(g, { open: true })}
     ${mediaHtml(g)}`;
 }
@@ -621,8 +657,8 @@ function renderDetail(id) {
   const g = BY_ID.get(String(id));
   const card = $('#detail-card');
   if (!g) {
-    card.innerHTML = `<h2 class="genre-title">Genre not found</h2>
-      <p class="loading-note">That genre isn't in the public diary. <a class="song-link" href="">Back to the library</a></p>`;
+    card.innerHTML = `<h1 class="genre-title">Genre not found</h1>
+      <p class="loading-note">That genre isn't in the public catalog. <a class="song-link" href="">Back to the catalog</a></p>`;
   } else {
     card.innerHTML = detailHtml(g);
   }
@@ -660,15 +696,14 @@ function route() {
 
 function renderUpdatedBadge() {
   const latest = latestDiaryDate();
-  const text = !DATA.length
-    ? 'Loading the diary…'
-    : latest
-      ? `Diary updated ${formatDate(latest)}`
-      : 'No pulls logged yet';
-  const pill = $('#updated-badge');
-  if (pill) pill.textContent = text;
+  const badge = $('#updated-badge');
+  if (badge) {
+    badge.innerHTML = !DATA.length
+      ? 'Loading the diary…'
+      : `<b>${DATA.length}</b> catalogued, <b>${loggedGenres().length}</b> logged`;
+  }
   const footer = $('#footer-updated');
-  if (footer) footer.textContent = latest ? `Diary updated ${formatDate(latest)}` : '';
+  if (footer) footer.textContent = latest ? `updated ${formatDate(latest)}` : '';
 }
 
 function applyData(data) {
@@ -683,7 +718,7 @@ function renderLoadError(error) {
   $('#reel').hidden = true;
   card.hidden = false;
   card.innerHTML = `<p class="loading-note">The diary didn't load (${esc(error?.message || 'network error')}).</p>
-    <div class="card-actions"><button class="btn btn-primary" id="retry-load" type="button">Try again</button></div>`;
+    <div class="actions"><button class="btn btn-solid" id="retry-load" type="button">Try again</button></div>`;
   $('#retry-load')?.addEventListener('click', () => window.location.reload());
 }
 

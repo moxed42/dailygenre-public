@@ -13,10 +13,20 @@ last seven days and the full library. No accounts, no writing, no rankings.
   with a slot-machine reel. If nothing has been logged today, it shows the
   most recent pull, labeled with its date.
 - **The week so far** — one genre per day for the last seven days.
-- **Library** — every curated genre, searchable by name, family, artist, or
+- **Catalog** — every curated genre, searchable by name, family, artist, or
   alias, each opening a detail page: vibe, summary, key artists, the songs
   that made the genre stick (with the diary's own reasons and Spotify
   links), album dives, seminal tracks, and media touchstones.
+
+## Design
+
+The public site uses its own "Crate" design language (it is deliberately
+*not* a clone of the personal app's look): deep pine ground, sand accent,
+Space Grotesk for voice, JetBrains Mono for catalog data. Genres are treated
+as artifacts in a catalog — numbered (DG-048), shelved (the week strip), and
+sleeve-fanned (the hero). The one animated moment is the daily-pull reel;
+everything else stays quiet. Design exploration mockups live in the
+workspace `mockups/` folder (not committed).
 
 ## What it never shows
 
