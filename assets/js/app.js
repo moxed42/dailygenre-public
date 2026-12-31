@@ -103,6 +103,7 @@ window.dgArtFail = function dgArtFail(img) {
 let DATA = [];
 let BY_ID = new Map();
 let revealDone = false; // the slot-machine reveal plays once per page load
+let revealRunning = false; // a reveal is in flight; don't start a second one
 let libraryShown = 60;
 
 // ---------------------------------------------------------------------------
@@ -229,7 +230,7 @@ function songRowHtml(song) {
       : '<div class="song-art-ph" aria-hidden="true"></div>'}
     <div>
       <div class="song-title">${esc(title)} <span class="song-artist">— ${esc(artist)}</span></div>
-      ${metaParts.length ? `<div class="song-meta">${metaParts.join(' · ')}</div>` : ''}
+      ${metaParts.length ? `<div class="song-meta">${metaParts[0]}${metaParts[1] ? ` (${metaParts[1]})` : ''}</div>` : ''}
       ${song.reason ? `<p class="song-reason">${esc(song.reason)}</p>` : ''}
     </div>
     <div class="song-side">
@@ -370,7 +371,7 @@ function heroCardHtml(pull) {
 
   return `<div class="hero-grid">
     <div>
-      <div class="cat-line">${esc(catalogNo(g))} · ${esc(when)}</div>
+      <div class="cat-line"><span>${esc(catalogNo(g))}</span><span class="when">${esc(when)}</span></div>
       <h1 class="genre-title">${esc(g.genre || 'Unknown genre')}</h1>
       ${g.category_path ? `<div class="family">${esc(g.category_path)}</div>` : ''}
       ${g.vibe ? `<p class="vibe">${esc(g.vibe)}</p>` : ''}
@@ -384,7 +385,6 @@ function heroCardHtml(pull) {
   </div>
   ${heroSongs.length ? `<div class="block-head" style="border-top: 1px solid var(--hairline); padding-top: 26px; margin-top: 8px;">
       <h2>Songs that made it stick</h2>
-      <span class="note">${songs.length} logged</span>
     </div>
     ${songListHtml(heroSongs)}
     ${moreCount > 0 ? `<p class="more-note">${moreCount} more song${moreCount === 1 ? '' : 's'} on the full genre page.</p>` : ''}` : ''}
@@ -408,9 +408,11 @@ function renderHero() {
   if (!pull) {
     $('#reel').hidden = true;
     card.hidden = false;
-    card.innerHTML = '<p class="loading-note">No pulls logged yet — check back soon.</p>';
+    card.innerHTML = '<p class="loading-note">No pulls logged yet.</p>';
     return;
   }
+
+  if (revealRunning) return; // let the in-flight reel land; it re-reads the diary at the end
 
   if (revealDone) {
     $('#reel').hidden = true;
@@ -437,6 +439,7 @@ function playReveal(pull) {
     return;
   }
 
+  revealRunning = true;
   reel.hidden = false;
   card.hidden = true;
 
@@ -448,18 +451,25 @@ function playReveal(pull) {
   track.innerHTML = chips.map((c) => `<div class="reel-chip">${esc(c)}</div>`).join('');
 
   let finished = false;
+  let animation = null;
   const finish = () => {
     if (finished) return;
     finished = true;
+    revealRunning = false;
     try {
-      animation.finish();
+      if (animation) animation.finish();
     } catch (error) {
       /* already finished or cancelled */
     }
     revealDone = true;
     reel.hidden = true;
     card.hidden = false;
-    card.innerHTML = heroCardHtml(pull);
+    // Re-read the diary at landing time: the fresh fetch may have landed
+    // mid-reveal, and the card should show what the diary says now.
+    const current = todaysPull();
+    card.innerHTML = current
+      ? heroCardHtml(current)
+      : '<p class="loading-note">No pulls logged yet.</p>';
   };
 
   requestAnimationFrame(() => {
@@ -469,7 +479,7 @@ function playReveal(pull) {
       return;
     }
     const offset = -(chip.offsetLeft + chip.offsetWidth / 2 - track.parentElement.clientWidth / 2);
-    const animation = track.animate(
+    animation = track.animate(
       [{ transform: 'translateX(0px)' }, { transform: `translateX(${offset}px)` }],
       { duration: 2800, easing: 'cubic-bezier(0.10, 0.78, 0.16, 1)', fill: 'forwards' },
     );
@@ -522,7 +532,7 @@ function renderWeek() {
   if (allEmpty) {
     const latest = latestDiaryDate();
     const text = latest
-      ? `No pulls in the last seven days — the last one was ${formatDate(latest)}.`
+      ? `No pulls in the last seven days. The last one was ${formatDate(latest)}.`
       : 'No pulls logged yet.';
     if (!note) {
       note = document.createElement('p');
@@ -588,7 +598,7 @@ function renderLibrary() {
   if (countNote) {
     countNote.textContent = query
       ? `${matches.length} of ${DATA.length}`
-      : `${DATA.length} entries`;
+      : `${DATA.length} entries, ${loggedGenres().length} logged`;
   }
 
   const visible = sorted.slice(0, libraryShown);
@@ -625,9 +635,9 @@ function detailHtml(g) {
   const songs = Array.isArray(g.songs_listened) ? g.songs_listened : [];
   const date = loggedDate(g);
   const aliases = [...new Set([...(g.aliases || []), ...(g.synonyms || [])])];
-  return `<div class="cat-line">${esc(catalogNo(g))} · ${
+  return `<div class="cat-line"><span>${esc(catalogNo(g))}</span><span class="when">${
     isLogged(g) ? `logged ${esc(formatDate(date))}` : 'not yet logged'
-  }</div>
+  }</span></div>
     <h1 class="genre-title">${esc(g.genre || 'Unknown genre')}</h1>
     ${g.category_path ? `<div class="family">${esc(g.category_path)}</div>` : ''}
     ${g.vibe ? `<p class="vibe">${esc(g.vibe)}</p>` : ''}
@@ -637,14 +647,13 @@ function detailHtml(g) {
         <h3>key artists</h3>
         <p>${g.key_artists ? esc(g.key_artists) : 'Not added yet.'}</p>
       </div>
-      <div class="meta-panel">
+      ${aliases.length ? `<div class="meta-panel">
         <h3>aliases</h3>
-        <p>${aliases.length ? esc(aliases.join(', ')) : 'None listed.'}</p>
-      </div>
+        <p>${esc(aliases.join(', '))}</p>
+      </div>` : ''}
     </div>
     ${songs.length ? `<div class="block-head" style="margin-bottom: 4px;">
         <h2 style="font-size: 1.15rem;">Songs from the diary</h2>
-        <span class="note">${songs.length} logged</span>
       </div>
       ${songListHtml(songs)}` : '<p class="loading-note">No songs logged for this genre yet.</p>'}
     ${favoriteHtml(g)}
@@ -694,14 +703,8 @@ function route() {
   }
 }
 
-function renderUpdatedBadge() {
+function renderFooterUpdated() {
   const latest = latestDiaryDate();
-  const badge = $('#updated-badge');
-  if (badge) {
-    badge.innerHTML = !DATA.length
-      ? 'Loading the diary…'
-      : `<b>${DATA.length}</b> catalogued, <b>${loggedGenres().length}</b> logged`;
-  }
   const footer = $('#footer-updated');
   if (footer) footer.textContent = latest ? `updated ${formatDate(latest)}` : '';
 }
@@ -709,7 +712,7 @@ function renderUpdatedBadge() {
 function applyData(data) {
   DATA = Array.isArray(data) ? data : [];
   BY_ID = new Map(DATA.map((g) => [String(g.id), g]));
-  renderUpdatedBadge();
+  renderFooterUpdated();
   route();
 }
 
